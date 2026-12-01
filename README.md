@@ -116,8 +116,13 @@ Ajoute ton nom ici dans ta première PR 👇
 
 | Membre | Rôle |
 |---|---|
-| Erwan | Initialisation du projet |
-| _À compléter_ | |
+| Romain | Créateur du projet |
+| Erwan | Développeur · Documentation |
+| Adane | Développeur |
+| Yamine | Développeur |
+| Nathan | Développeur |
+| Hugo | Développeur |
+| Idriss | Développeur |
 
 ---
 
