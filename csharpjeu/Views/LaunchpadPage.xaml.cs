@@ -18,7 +18,7 @@ public partial class LaunchpadPage : ContentPage
     ];
 
     private const int MaxPads = 16;
-    private const int Voices = 3; // 3 lecteurs par touche : on peut spammer sans couper le son
+    private const int Voices = 4; // 4 lecteurs par touche : on peut spammer sans couper le son
     private int _padCount;        // nombre de touches du pack en cours
 
     // Touches du clavier : rangée du milieu puis rangée du bas (AZERTY), de gauche à droite
