@@ -1,7 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="csharpjeu.Views.Puissance4Page">
-    
-</ContentView>
+             xmlns:vm="clr-namespace:csharpjeu.ViewModels"
+             x:Class="csharpjeu.Views.Puissance4Page"
+             x:Name="Page"
+             Title="Puissance 4">
+
+    <ContentPage.BindingContext>
+        <vm:Puissance4ViewModel />
+    </ContentPage.BindingContext>
+
+    <VerticalStackLayout Padding="20" Spacing="20">
+
+        <Label Text="{Binding Message}" FontSize="24" HorizontalOptions="Center" />
+
+        <CollectionView ItemsSource="{Binding Cases}"
+                        BackgroundColor="RoyalBlue"
+                        WidthRequest="350" HeightRequest="300">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical" Span="7" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Ellipse Fill="{Binding Couleur}"
+                             WidthRequest="40" HeightRequest="40" Margin="5">
+                        <Ellipse.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding BindingContext.JouerColonneCommand, Source={x:Reference Page}}"
+                                CommandParameter="{Binding .}" />
+                        </Ellipse.GestureRecognizers>
+                    </Ellipse>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Button Text="Rejouer" Command="{Binding RejouerCommand}" />
+
+    </VerticalStackLayout>
+</ContentPage>
