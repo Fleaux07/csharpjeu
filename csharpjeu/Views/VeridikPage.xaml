@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:csharpjeu.ViewsModels"
+             x:Class="csharpjeu.Views.VeridikPage"
+             x:DataType="vm:VeridikViewModel"
+             Title="Veridik"
+             BackgroundColor="#0E0F0C">
+
+    <VerticalStackLayout Padding="48" Spacing="24">
+        <Label Text="Veridik"
+               FontFamily="OpenSansSemibold" FontSize="72"
+               TextColor="#F2F1EA"
+               SemanticProperties.HeadingLevel="Level1" />
+        <Label Text="Démêle le vrai du faux."
+               FontSize="22"
+               TextColor="#F2F1EA" />
+    </VerticalStackLayout>
+
+</ContentPage>

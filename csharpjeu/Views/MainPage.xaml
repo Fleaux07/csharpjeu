@@ -38,6 +38,13 @@
                    HorizontalOptions="Start" Margin="0,24,0,96"
                    TextColor="{StaticResource Ink}" />
 
+            <Button Text="Jouer à Veridik"
+                    Clicked="OnVeridikClicked"
+                    BackgroundColor="{StaticResource Accent}"
+                    TextColor="{StaticResource Ground}"
+                    FontFamily="OpenSansSemibold" FontSize="18"
+                    HorizontalOptions="Start" Margin="0,0,0,48" />
+
             <!-- Générique : un membre par ligne -->
             <VerticalStackLayout x:Name="Credits" Spacing="4" />
 

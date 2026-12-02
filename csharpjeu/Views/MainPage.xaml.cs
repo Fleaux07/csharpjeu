@@ -29,6 +29,11 @@ public partial class MainPage : ContentPage
             Credits.Add(BuildRow(name, role, ink, muted, accent, field, ground));
     }
 
+    private async void OnVeridikClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("VeridikPage");
+    }
+
     private static View BuildRow(string name, string role, Color ink, Color muted, Color accent, Color field, Color ground)
     {
         var nameLabel = new Label
