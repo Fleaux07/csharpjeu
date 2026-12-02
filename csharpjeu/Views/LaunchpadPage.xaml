@@ -49,6 +49,34 @@
                         BackgroundColor="#171914" TextColor="#F2F1EA"
                         FontSize="15" Padding="18,10" CornerRadius="20" />
             </HorizontalStackLayout>
+
+            <!-- Morceau original : pour retrouver la mélodie à l'oreille (ralenti + boucle A-B) -->
+            <HorizontalStackLayout Spacing="10">
+                <Label Text="🎵 Morceau" FontSize="15" TextColor="#8C8D84" VerticalOptions="Center" />
+                <Button x:Name="SongPlayButton" Text="▶" Clicked="OnSongPlayClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="16,8" CornerRadius="18" />
+                <Button Text="⏪ 5 s" Clicked="OnSongBackClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="14,8" CornerRadius="18" />
+                <Button x:Name="SpeedButton" Text="Vitesse 1×" Clicked="OnSpeedClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="14,8" CornerRadius="18" />
+                <Button x:Name="LoopAButton" Text="A" Clicked="OnLoopAClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="14,8" CornerRadius="18" />
+                <Button x:Name="LoopBButton" Text="B" Clicked="OnLoopBClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="14,8" CornerRadius="18" />
+                <Button Text="✕ boucle" Clicked="OnLoopClearClicked"
+                        BackgroundColor="#171914" TextColor="#8C8D84"
+                        FontSize="15" Padding="14,8" CornerRadius="18" />
+                <Label x:Name="SongTimeLabel" FontSize="15" TextColor="#F2F1EA"
+                       VerticalOptions="Center" Margin="8,0,0,0" />
+            </HorizontalStackLayout>
+            <Slider x:Name="SongSlider" Minimum="0" Maximum="1"
+                    DragStarted="OnSongSliderDragStarted" DragCompleted="OnSongSliderDragCompleted"
+                    MinimumTrackColor="#C6F432" MaximumTrackColor="#171914" ThumbColor="#F2F1EA" />
         </VerticalStackLayout>
 
         <!-- Zone d'effets (barres lumineuses, étincelles) + clavier de 8 touches juste en dessous -->

@@ -41,7 +41,19 @@ public class LaunchpadEffects : IDrawable
     private readonly List<Spark> _sparks = [];
     private readonly float[] _beam;               // intensité du faisceau de chaque colonne (0 à 1)
     private readonly (float X, float Y, float Phase, float Size)[] _stars;
-    private readonly int _columns;
+    private int _columns;
+
+    // Nombre de touches affichées (change avec le pack)
+    public int Columns
+    {
+        get => _columns;
+        set
+        {
+            _columns = Math.Clamp(value, 1, _beam.Length);
+            _bars.Clear();
+            Array.Clear(_beam);
+        }
+    }
     private float _time;
     private RectF _bounds;
 

@@ -5,35 +5,36 @@ namespace csharpjeu.Views;
 
 public partial class LaunchpadPage : ContentPage
 {
-    // Dossier dans Resources/Raw, nom affiché, couleur, notes des 10 touches.
-    // Chaque touche = un VRAI passage du morceau qui joue cette note (son original),
-    // rangées dans la gamme du morceau, de la plus grave à la plus aiguë.
+    // Dossier dans Resources/Raw, nom affiché, couleur, notes des touches.
+    // Chaque pack = TOUTES les notes que le morceau utilise vraiment (de la plus grave à la plus aiguë),
+    // chaque touche étant un vrai passage du morceau, découpé dans le son original.
     private static readonly (string Folder, string Name, Color Color, string[] Notes)[] Packs =
     [
-        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Fa#2", "Sol#2", "La2", "Si2", "Do#3", "Ré3", "Mi3", "Fa#3", "Sol#3", "La3"]),
-        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Si2", "Do#3", "Ré3", "Mi3", "Fa#3", "Sol3", "La3", "Si3", "Do#4", "Ré4"]),
-        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Sol2", "La2", "La#2", "Do3", "Ré3", "Ré#3", "Fa3", "Sol3", "La3", "La#3"]),
-        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#2", "Ré#2", "Mi2", "Fa#2", "Sol#2", "La2", "Si2", "Do#3", "Ré#3", "Mi3"]),
-        ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol#4", "La4"]),
+        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Do2", "Do#2", "Ré2", "Mi2", "Fa#2", "Sol2", "Sol#2", "La2", "La#2", "Si2", "Ré3", "Ré#3", "Fa#3", "La#3", "Si3", "Ré#4"]),
+        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Do2", "Sol2", "Si2", "Ré3", "Fa#3", "Si3", "Ré4", "Fa#4", "Sol4", "La4", "La#4", "Si4", "Do5", "Ré5", "Mi5", "Fa#5"]),
+        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Do#2", "Ré2", "Ré#2", "Fa#2", "Sol2", "La2", "La#2", "Do3", "Ré3", "Ré#3", "Mi3", "Fa#3", "Sol3", "La3", "La#3", "Do4"]),
+        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#2", "Ré2", "Mi2", "Fa#2", "Sol#2", "Do#3", "Ré3", "Ré#3", "Mi3", "Fa3", "Fa#3", "Sol3", "Sol#3", "La3"]),
+        ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["Do#3", "Ré3", "Fa#3", "La3", "La#3", "Si3", "Do#4", "Ré4", "Fa4", "Fa#4", "Sol#4", "La4", "La#4"]),
     ];
 
-    private const int PadCount = 10;
+    private const int MaxPads = 16;
     private const int Voices = 3; // 3 lecteurs par touche : on peut spammer sans couper le son
+    private int _padCount;        // nombre de touches du pack en cours
 
-    // Touches du clavier (rangée du milieu d'un clavier AZERTY), de gauche à droite
-    private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K", "L", "M"];
+    // Touches du clavier : rangée du milieu puis rangée du bas (AZERTY), de gauche à droite
+    private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K", "L", "M", "W", "X", "C", "V", "B", "N"];
     private static readonly Color PadIdle = Color.FromArgb("#171914");
 
     private readonly IAudioManager _audio = AudioManager.Current;
-    private readonly LaunchpadEffects _effects = new(PadCount);
+    private readonly LaunchpadEffects _effects = new(MaxPads);
     private IDispatcherTimer? _effectsTimer;
     private readonly Stopwatch _frameClock = new();
-    private readonly Border[] _pads = new Border[PadCount];
-    private readonly Label[] _noteLabels = new Label[PadCount];
+    private readonly Border[] _pads = new Border[MaxPads];
+    private readonly Label[] _noteLabels = new Label[MaxPads];
     private readonly Button[] _packButtons = new Button[Packs.Length];
     private IAudioPlayer[][] _players = [];
-    private readonly int[] _nextVoice = new int[PadCount];
-    private readonly int[] _flashId = new int[PadCount];
+    private readonly int[] _nextVoice = new int[MaxPads];
+    private readonly int[] _flashId = new int[MaxPads];
     private int _currentPack = -1;
 
     // Mode défi : le jeu joue une suite de pads, le joueur doit la refaire
@@ -51,6 +52,13 @@ public partial class LaunchpadPage : ContentPage
     // Mode tiles : les notes de la partition tombent, il faut appuyer quand elles touchent la ligne
     private bool _tiles;
     private int _tilesScore, _tilesCombo, _tilesHits;
+
+    // Morceau original (lecteur avec ralenti et boucle A-B)
+    private IAudioPlayer? _song;
+    private static readonly double[] Speeds = [1.0, 0.75, 0.5];
+    private int _speedIndex;
+    private double _loopA = -1, _loopB = -1;
+    private bool _sliderDragging;
 
     // Mode guide : on montre la prochaine touche de la partition
     private bool _guide;
@@ -71,7 +79,123 @@ public partial class LaunchpadPage : ContentPage
     {
         base.OnDisappearing();
         _effectsTimer?.Stop();
+        _song?.Pause();
+        SongPlayButton.Text = "▶";
     }
+
+    // ---------- Morceau original ----------
+
+    private async void LoadSong(string folder)
+    {
+        _song?.Stop();
+        _song?.Dispose();
+        _song = null;
+        _loopA = _loopB = -1;
+        UpdateLoopButtons();
+        SongPlayButton.Text = "▶";
+
+        var file = await FileSystem.OpenAppPackageFileAsync($"songs/{folder}.mp3");
+        var memory = new MemoryStream();
+        await file.CopyToAsync(memory);
+        memory.Position = 0;
+        _song = _audio.CreatePlayer(memory);
+        ApplySpeed();
+        SongSlider.Maximum = Math.Max(1, _song.Duration);
+    }
+
+    private void OnSongPlayClicked(object sender, EventArgs e)
+    {
+        if (_song == null) return;
+        if (_song.IsPlaying)
+        {
+            _song.Pause();
+            SongPlayButton.Text = "▶";
+        }
+        else
+        {
+            if (_loopA >= 0 && _song.CurrentPosition < _loopA) _song.Seek(_loopA);
+            _song.Play();
+            SongPlayButton.Text = "⏸";
+        }
+    }
+
+    private void OnSongBackClicked(object sender, EventArgs e)
+    {
+        if (_song == null) return;
+        _song.Seek(Math.Max(0, _song.CurrentPosition - 5));
+    }
+
+    private void OnSpeedClicked(object sender, EventArgs e)
+    {
+        _speedIndex = (_speedIndex + 1) % Speeds.Length;
+        ApplySpeed();
+    }
+
+    private void ApplySpeed()
+    {
+        SpeedButton.Text = $"Vitesse {Speeds[_speedIndex]}×";
+        if (_song != null && _song.CanSetSpeed)
+            _song.Speed = Speeds[_speedIndex];
+    }
+
+    private void OnLoopAClicked(object sender, EventArgs e)
+    {
+        if (_song == null) return;
+        _loopA = _song.CurrentPosition;
+        if (_loopB >= 0 && _loopB <= _loopA) _loopB = -1;
+        UpdateLoopButtons();
+    }
+
+    private void OnLoopBClicked(object sender, EventArgs e)
+    {
+        if (_song == null || _loopA < 0) return;
+        if (_song.CurrentPosition > _loopA + 0.3) _loopB = _song.CurrentPosition;
+        UpdateLoopButtons();
+    }
+
+    private void OnLoopClearClicked(object sender, EventArgs e)
+    {
+        _loopA = _loopB = -1;
+        UpdateLoopButtons();
+    }
+
+    private void UpdateLoopButtons()
+    {
+        LoopAButton.Text = _loopA >= 0 ? $"A {Format(_loopA)}" : "A";
+        LoopBButton.Text = _loopB >= 0 ? $"B {Format(_loopB)}" : "B";
+        var on = Color.FromArgb("#C6F432");
+        var off = Color.FromArgb("#171914");
+        LoopAButton.BackgroundColor = _loopA >= 0 ? on : off;
+        LoopBButton.BackgroundColor = _loopB >= 0 ? on : off;
+        LoopAButton.TextColor = _loopA >= 0 ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
+        LoopBButton.TextColor = _loopB >= 0 ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
+    }
+
+    private void OnSongSliderDragStarted(object? sender, EventArgs e) => _sliderDragging = true;
+
+    private void OnSongSliderDragCompleted(object? sender, EventArgs e)
+    {
+        _sliderDragging = false;
+        _song?.Seek(SongSlider.Value);
+    }
+
+    // Appelé à chaque image : position affichée + boucle A-B
+    private void UpdateSong()
+    {
+        if (_song == null) return;
+        double pos = _song.CurrentPosition;
+        if (_song.IsPlaying && _loopA >= 0 && _loopB > _loopA && pos >= _loopB)
+        {
+            _song.Seek(_loopA);
+            pos = _loopA;
+        }
+        if (!_song.IsPlaying && SongPlayButton.Text == "⏸" && pos >= _song.Duration - 0.1)
+            SongPlayButton.Text = "▶";
+        SongTimeLabel.Text = $"{Format(pos)} / {Format(_song.Duration)}";
+        if (!_sliderDragging) SongSlider.Value = pos;
+    }
+
+    private static string Format(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss");
 
     // Boucle d'animation (~60 images par seconde)
     private void StartEffects()
@@ -86,6 +210,7 @@ public partial class LaunchpadPage : ContentPage
                 _frameClock.Restart();
                 _effects.Update(MathF.Min(dt, 0.05f));
                 if (_tiles) CheckTiles();
+                UpdateSong();
                 EffectsView.Invalidate();
             };
         }
@@ -127,10 +252,10 @@ public partial class LaunchpadPage : ContentPage
         }
     }
 
-    // Les 8 pads de la grille
+    // Toutes les touches possibles (on n'affiche que celles du pack en cours)
     private void BuildPads()
     {
-        for (int i = 0; i < PadCount; i++)
+        for (int i = 0; i < MaxPads; i++)
         {
             int index = i;
             // Lettre du clavier en haut de la touche
@@ -169,18 +294,20 @@ public partial class LaunchpadPage : ContentPage
             pad.GestureRecognizers.Add(tap);
 
             _pads[i] = pad;
+            pad.IsVisible = false;
             PadGrid.Add(pad, i, 0);
         }
     }
 
-    // Charge les 8 sons d'un pack en mémoire
+    // Charge les sons d'un pack en mémoire et adapte le clavier à son nombre de touches
     private async Task LoadPackAsync(int packIndex)
     {
         var pack = Packs[packIndex];
+        int count = pack.Notes.Length;
 
         // Un lecteur par pad, créé une seule fois par pack (créer/détruire un lecteur à chaque clic bloquait l'app)
-        var players = new IAudioPlayer[PadCount][];
-        for (int i = 0; i < PadCount; i++)
+        var players = new IAudioPlayer[count][];
+        for (int i = 0; i < count; i++)
         {
             // on lit le fichier une fois, puis on crée plusieurs lecteurs depuis la mémoire
             using var file = await FileSystem.OpenAppPackageFileAsync($"{pack.Folder}/pad{i + 1}.wav");
@@ -208,11 +335,20 @@ public partial class LaunchpadPage : ContentPage
             _packButtons[i].BackgroundColor = active ? Packs[i].Color : Color.FromArgb("#171914");
             _packButtons[i].TextColor = active ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
         }
-        for (int i = 0; i < PadCount; i++)
+        // Clavier : autant de colonnes que de touches dans ce pack
+        _padCount = count;
+        PadGrid.ColumnDefinitions.Clear();
+        for (int i = 0; i < count; i++)
+            PadGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (int i = 0; i < MaxPads; i++)
         {
+            _pads[i].IsVisible = i < count;
+            if (i >= count) continue;
             _pads[i].Stroke = pack.Color;
             _noteLabels[i].Text = pack.Notes[i];
         }
+        _effects.Columns = count;
+        LoadSong(pack.Folder);
     }
 
     // Raccourcis clavier : un menu « Clavier » dans la barre de menus,
@@ -220,7 +356,7 @@ public partial class LaunchpadPage : ContentPage
     private void BuildKeyboardShortcuts()
     {
         var menu = new MenuBarItem { Text = "Clavier" };
-        for (int i = 0; i < PadCount; i++)
+        for (int i = 0; i < MaxPads; i++)
         {
             int index = i;
             var item = new MenuFlyoutItem { Text = $"Touche {i + 1}" };
@@ -229,7 +365,10 @@ public partial class LaunchpadPage : ContentPage
                 Key = Keys[i],
                 Modifiers = KeyboardAcceleratorModifiers.None,
             });
-            item.Clicked += async (_, _) => await OnPadTappedAsync(index);
+            item.Clicked += async (_, _) =>
+            {
+                if (index < _padCount) await OnPadTappedAsync(index);
+            };
             menu.Add(item);
         }
         MenuBarItems.Add(menu);
@@ -269,7 +408,7 @@ public partial class LaunchpadPage : ContentPage
     private async Task NextRoundAsync()
     {
         _playerTurn = false;
-        _sequence.Add(Random.Shared.Next(PadCount));
+        _sequence.Add(Random.Shared.Next(_padCount));
         ChallengeLabel.Text = $"Écoute… (tour {_sequence.Count})";
 
         await Task.Delay(700);
@@ -588,7 +727,7 @@ public partial class LaunchpadPage : ContentPage
     // Joue le son d'un pad + flash, sans rien bloquer (on peut spammer)
     private Task PlayPadAsync(int index)
     {
-        if (_currentPack == -1 || _players.Length == 0) return Task.CompletedTask;
+        if (_currentPack == -1 || index >= _players.Length) return Task.CompletedTask;
 
         // On prend la voix suivante de cette touche : les sons se superposent au lieu de se couper
         var voice = _players[index][_nextVoice[index]];
