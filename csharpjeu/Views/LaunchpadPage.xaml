@@ -40,7 +40,8 @@
 
     <Grid>
         <!-- Ciel étoilé animé derrière toute la page -->
-        <GraphicsView x:Name="StarView" InputTransparent="True" />
+        <GraphicsView x:Name="SkyView" InputTransparent="True" />
+        <GraphicsView x:Name="StarView" InputTransparent="True" BackgroundColor="Transparent" />
 
         <Grid RowDefinitions="Auto,Auto,*" Padding="40,28,40,32" RowSpacing="14">
 
@@ -111,7 +112,7 @@
 
             <!-- Zone d'effets (barres lumineuses, étincelles) + clavier juste en dessous -->
             <Grid Grid.Row="2" RowDefinitions="*,190" RowSpacing="0">
-                <GraphicsView x:Name="EffectsView" Grid.Row="0" />
+                <GraphicsView x:Name="EffectsView" Grid.Row="0" BackgroundColor="Transparent" />
                 <Label x:Name="ChallengeLabel" Grid.Row="0" InputTransparent="True"
                        FontFamily="OpenSansSemibold" FontSize="20" TextColor="#F2F1EA"
                        HorizontalOptions="Center" VerticalOptions="Start" Margin="0,8,0,0" />

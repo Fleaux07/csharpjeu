@@ -68,6 +68,7 @@ public partial class LaunchpadPage : ContentPage
     // Fond : ciel étoilé animé
     private readonly StarfieldDrawable _sky = new();
     private bool _videoPlaying;
+    private int _frame;
 
     public LaunchpadPage()
     {
@@ -78,6 +79,7 @@ public partial class LaunchpadPage : ContentPage
         UpdateModeButtons();
         EffectsView.Drawable = _effects;
         StarView.Drawable = _sky;
+        SkyView.Drawable = new SkyBackgroundDrawable();
     }
 
     protected override void OnDisappearing()
@@ -215,10 +217,11 @@ public partial class LaunchpadPage : ContentPage
                 _frameClock.Restart();
                 _effects.Update(MathF.Min(dt, 0.05f));
                 _sky.Update(MathF.Min(dt, 0.05f));
+                _frame++;
                 if (_tiles) CheckTiles();
                 UpdateSong();
                 EffectsView.Invalidate();
-                StarView.Invalidate();
+                if (_frame % 2 == 0) StarView.Invalidate(); // étoiles à 30 images/s, largement suffisant
             };
         }
         _frameClock.Restart();
