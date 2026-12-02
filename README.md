@@ -4,6 +4,8 @@
 
 **Le jeu collaboratif de la promo 2SIO SLAM, codé en C# avec .NET MAUI**
 
+🌐 **https://csharpjeu.erwanx.com/**
+
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-13-239120?logo=csharp&logoColor=white)
 ![MAUI](https://img.shields.io/badge/.NET%20MAUI-cross--platform-512BD4)
