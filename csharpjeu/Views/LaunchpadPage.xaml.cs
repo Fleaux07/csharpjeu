@@ -10,8 +10,8 @@ public partial class LaunchpadPage : ContentPage
     // chaque touche étant un vrai passage du morceau, découpé dans le son original.
     private static readonly (string Folder, string Name, Color Color, string[] Notes)[] Packs =
     [
-        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Do2", "Do#2", "Ré2", "Mi2", "Fa#2", "Sol2", "Sol#2", "La2", "La#2", "Si2", "Ré3", "Ré#3", "Fa#3", "La#3", "Si3", "Ré#4"]),
-        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Do2", "Sol2", "Si2", "Ré3", "Fa#3", "Si3", "Ré4", "Fa#4", "Sol4", "La4", "La#4", "Si4", "Do5", "Ré5", "Mi5", "Fa#5"]),
+        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["La2", "Si2", "Do#3", "Ré3", "Mi3", "Fa#3", "Sol3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol4", "La4", "Si4"]),
+        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Ré5", "Mi5", "Fa#5", "Sol5", "La5", "Si5"]),
         ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Do#2", "Ré2", "Ré#2", "Fa#2", "Sol2", "La2", "La#2", "Do3", "Ré3", "Ré#3", "Mi3", "Fa#3", "Sol3", "La3", "La#3", "Do4"]),
         ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#2", "Ré2", "Mi2", "Fa#2", "Sol#2", "Do#3", "Ré3", "Ré#3", "Mi3", "Fa3", "Fa#3", "Sol3", "Sol#3", "La3"]),
         ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["Do#3", "Ré3", "Fa#3", "La3", "La#3", "Si3", "Do#4", "Ré4", "Fa4", "Fa#4", "Sol#4", "La4", "La#4"]),
