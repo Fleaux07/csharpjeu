@@ -22,6 +22,9 @@ public partial class LaunchpadPage : ContentPage
     private static readonly Color PadIdle = Color.FromArgb("#171914");
 
     private readonly IAudioManager _audio = AudioManager.Current;
+    private readonly LaunchpadEffects _effects = new(PadCount);
+    private IDispatcherTimer? _effectsTimer;
+    private readonly Stopwatch _frameClock = new();
     private readonly Border[] _pads = new Border[PadCount];
     private readonly Label[] _noteLabels = new Label[PadCount];
     private readonly Button[] _packButtons = new Button[Packs.Length];
@@ -52,11 +55,38 @@ public partial class LaunchpadPage : ContentPage
         BuildPads();
         BuildKeyboardShortcuts();
         UpdateModeButtons();
+        EffectsView.Drawable = _effects;
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _effectsTimer?.Stop();
+    }
+
+    // Boucle d'animation (~60 images par seconde)
+    private void StartEffects()
+    {
+        if (_effectsTimer == null)
+        {
+            _effectsTimer = Dispatcher.CreateTimer();
+            _effectsTimer.Interval = TimeSpan.FromMilliseconds(16);
+            _effectsTimer.Tick += (_, _) =>
+            {
+                float dt = (float)_frameClock.Elapsed.TotalSeconds;
+                _frameClock.Restart();
+                _effects.Update(MathF.Min(dt, 0.05f));
+                EffectsView.Invalidate();
+            };
+        }
+        _frameClock.Restart();
+        _effectsTimer.Start();
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        StartEffects();
         if (_currentPack == -1)
             await LoadPackAsync(0);
     }
@@ -150,6 +180,7 @@ public partial class LaunchpadPage : ContentPage
         _players = players;
         _currentPack = packIndex;
         PackLabel.Text = $"Pack : {pack.Name}";
+        _effects.GlowColor = pack.Color;
 
         // Couleurs : bouton du pack actif + contour des pads
         for (int i = 0; i < Packs.Length; i++)
@@ -442,6 +473,7 @@ public partial class LaunchpadPage : ContentPage
             player.Stop();
         player.Seek(0);
         player.Play();
+        _effects.Hit(index, Packs[_currentPack].Color);
 
         var pad = _pads[index];
         pad.BackgroundColor = Packs[_currentPack].Color;

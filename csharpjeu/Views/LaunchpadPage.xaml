@@ -48,10 +48,13 @@
             </HorizontalStackLayout>
         </VerticalStackLayout>
 
-        <!-- Clavier de 8 touches, de la plus grave (gauche) à la plus aiguë (droite) -->
-        <Grid x:Name="PadGrid" Grid.Row="2"
-              ColumnDefinitions="*,*,*,*,*,*,*,*"
-              ColumnSpacing="8" />
+        <!-- Zone d'effets (barres lumineuses, étincelles) + clavier de 8 touches juste en dessous -->
+        <Grid Grid.Row="2" RowDefinitions="*,200" RowSpacing="0">
+            <GraphicsView x:Name="EffectsView" Grid.Row="0" />
+            <Grid x:Name="PadGrid" Grid.Row="1"
+                  ColumnDefinitions="*,*,*,*,*,*,*,*"
+                  ColumnSpacing="8" />
+        </Grid>
     </Grid>
 
 </ContentPage>
