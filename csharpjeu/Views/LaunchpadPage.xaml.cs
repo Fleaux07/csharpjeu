@@ -367,11 +367,68 @@ public partial class LaunchpadPage : ContentPage
             });
             item.Clicked += async (_, _) =>
             {
+                TypeLetter(Keys[index]);
                 if (index < _padCount) await OnPadTappedAsync(index);
             };
             menu.Add(item);
         }
+        // Lettres en plus (rien à voir avec la musique… ou presque)
+        var more = new MenuFlyoutSubItem { Text = "Plus" };
+        foreach (var letter in new[] { "R", "A", "Y" })
+        {
+            var item = new MenuFlyoutItem { Text = letter };
+            item.KeyboardAccelerators.Add(new KeyboardAccelerator
+            {
+                Key = letter,
+                Modifiers = KeyboardAcceleratorModifiers.None,
+            });
+            item.Clicked += (_, _) => TypeLetter(letter);
+            more.Add(item);
+        }
+        menu.Add(more);
+
         MenuBarItems.Add(menu);
+    }
+
+    // ---------- Easter egg : R A Y A N ----------
+
+    private const string Secret = "RAYAN";
+    private string _typed = "";
+
+    private void TypeLetter(string letter)
+    {
+        _typed = (_typed + letter);
+        if (_typed.Length > Secret.Length) _typed = _typed[^Secret.Length..];
+        if (_typed == Secret)
+        {
+            _typed = "";
+            ShowEasterEgg();
+        }
+    }
+
+    // Lance la vidéo : lecteur natif sur Mac, lecteur vidéo par défaut sur Windows
+    private async void ShowEasterEgg()
+    {
+        _song?.Pause();
+        SongPlayButton.Text = "▶";
+
+        // on copie la vidéo de l'app vers un vrai fichier (les lecteurs ont besoin d'un chemin)
+        var path = Path.Combine(FileSystem.CacheDirectory, "rayan.mp4");
+        if (!File.Exists(path))
+        {
+            using var source = await FileSystem.OpenAppPackageFileAsync("easter/rayan.mp4");
+            using var target = File.Create(path);
+            await source.CopyToAsync(target);
+        }
+
+#if IOS || MACCATALYST
+        var player = new AVFoundation.AVPlayer(Foundation.NSUrl.FromFilename(path));
+        var videoScreen = new AVKit.AVPlayerViewController { Player = player };
+        var current = Platform.GetCurrentUIViewController();
+        current?.PresentViewController(videoScreen, true, () => player.Play());
+#else
+        await Launcher.Default.OpenAsync(new OpenFileRequest("Rayan", new ReadOnlyFile(path)));
+#endif
     }
 
     // ---------- Mode libre / mode défi ----------
