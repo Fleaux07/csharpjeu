@@ -48,6 +48,13 @@ public partial class LaunchpadPage : ContentPage
     private readonly Stopwatch _recClock = new();
     private readonly List<(int Pad, int Ms)> _recNotes = [];
     private bool _listening;
+    private bool _recSynced;   // l'enregistrement suit la position du morceau (mp3 lancé pendant qu'on joue)
+
+    // Mode démo : le mp3 se joue et les touches de la partition s'allument toutes seules, en rythme
+    private bool _demo;
+    private List<(int Pad, int Ms)> _demoNotes = [];
+    private double _demoLast;
+    private bool _tilesSynced; // tiles calées sur le mp3
 
     // Mode tiles : les notes de la partition tombent, il faut appuyer quand elles touchent la ligne
     private bool _tiles;
@@ -216,10 +223,12 @@ public partial class LaunchpadPage : ContentPage
                 float dt = (float)_frameClock.Elapsed.TotalSeconds;
                 _frameClock.Restart();
                 _effects.Update(MathF.Min(dt, 0.05f));
+                if (_tilesSynced && _song != null) _effects.SongTime = _song.CurrentPosition;
                 _sky.Update(MathF.Min(dt, 0.05f));
                 _frame++;
                 if (_tiles) CheckTiles();
                 UpdateSong();
+                UpdateDemo();
                 EffectsView.Invalidate();
                 if (_frame % 2 == 0) StarView.Invalidate(); // étoiles à 30 images/s, largement suffisant
             };
@@ -253,6 +262,7 @@ public partial class LaunchpadPage : ContentPage
                 if (_guide) StopGuide("");
                 if (_tiles) StopTiles("");
                 if (_recording) StopRecording();
+                StopDemo("");
                 await LoadPackAsync(index);
             };
             _packButtons[i] = button;
@@ -471,6 +481,7 @@ public partial class LaunchpadPage : ContentPage
         StopTiles("");
         StopGuide("");
         StopChallenge("");
+        StopDemo("");
     }
 
     private async void OnChallengeClicked(object sender, EventArgs e)
@@ -478,6 +489,7 @@ public partial class LaunchpadPage : ContentPage
         if (_currentPack == -1) return;
         StopGuide("");
         StopTiles("");
+        StopDemo("");
         if (_recording) StopRecording();
         _challenge = true;
         _sequence.Clear();
@@ -519,7 +531,14 @@ public partial class LaunchpadPage : ContentPage
         if (_listening) return;
 
         if (_recording)
-            _recNotes.Add((index, (int)_recClock.ElapsedMilliseconds));
+        {
+            // 1re note : si le morceau tourne, toute la partition sera calée sur le mp3
+            if (_recNotes.Count == 0) _recSynced = _song is { IsPlaying: true };
+            int ms = _recSynced && _song != null
+                ? (int)(_song.CurrentPosition * 1000)
+                : (int)_recClock.ElapsedMilliseconds;
+            _recNotes.Add((index, ms));
+        }
 
         // Mode tiles : on joue le son et on juge le timing
         if (_tiles)
@@ -598,17 +617,20 @@ public partial class LaunchpadPage : ContentPage
 
     private string PartitionKey => $"partition_{Packs[_currentPack].Folder}";
 
-    private List<(int Pad, int Ms)> LoadPartition()
+    // « S|… » = partition calée sur le morceau (temps = position dans le mp3)
+    private (List<(int Pad, int Ms)> Notes, bool Synced) LoadPartition()
     {
         var text = Preferences.Default.Get(PartitionKey, "");
+        bool synced = text.StartsWith("S|");
+        if (synced) text = text[2..];
         var notes = new List<(int Pad, int Ms)>();
         foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var bits = part.Split(':');
-            if (bits.Length == 2 && int.TryParse(bits[0], out int pad) && int.TryParse(bits[1], out int ms))
+            if (bits.Length == 2 && int.TryParse(bits[0], out int pad) && int.TryParse(bits[1], out int ms) && pad < _padCount)
                 notes.Add((pad, ms));
         }
-        return notes;
+        return (notes, synced);
     }
 
     private void OnRecordClicked(object sender, EventArgs e)
@@ -626,8 +648,9 @@ public partial class LaunchpadPage : ContentPage
         _recNotes.Clear();
         _recClock.Restart();
         _recording = true;
+        StopDemo("");
         RecordButton.Text = "■ Stop";
-        ChallengeLabel.Text = "Enregistrement… joue le morceau puis clique sur Stop";
+        ChallengeLabel.Text = "Lance le morceau ▶ et joue par-dessus, puis clique sur Stop";
     }
 
     private void StopRecording()
@@ -642,7 +665,27 @@ public partial class LaunchpadPage : ContentPage
             return;
         }
 
-        // On fait commencer la partition à 0 ms
+        if (_recSynced)
+        {
+            // Calée sur le mp3 : on garde les temps du morceau et on remplace seulement le passage rejoué
+            // (on peut donc enregistrer le morceau morceau par morceau, au ralenti ou en boucle A-B)
+            var (old, oldSynced) = LoadPartition();
+            int from = _recNotes.Min(n => n.Ms) - 150, to = _recNotes.Max(n => n.Ms) + 150;
+            var merged = (oldSynced ? old.Where(n => n.Ms < from || n.Ms > to) : Enumerable.Empty<(int Pad, int Ms)>())
+                .Concat(_recNotes)
+                .OrderBy(n => n.Ms)
+                .ToList();
+            // en boucle A-B on rejoue plusieurs fois le même passage : on enlève les doublons très proches
+            var clean = new List<(int Pad, int Ms)>();
+            foreach (var n in merged)
+                if (!clean.Any(c => c.Pad == n.Pad && Math.Abs(c.Ms - n.Ms) < 80))
+                    clean.Add(n);
+            Preferences.Default.Set(PartitionKey, "S|" + string.Join(";", clean.Select(n => $"{n.Pad}:{n.Ms}")));
+            ChallengeLabel.Text = $"Partition calée sur le morceau : {clean.Count} notes. Clique sur Démo pour la voir.";
+            return;
+        }
+
+        // Sans le morceau : on fait commencer la partition à 0 ms
         int start = _recNotes[0].Ms;
         var text = string.Join(";", _recNotes.Select(n => $"{n.Pad}:{n.Ms - start}"));
         Preferences.Default.Set(PartitionKey, text);
@@ -652,7 +695,7 @@ public partial class LaunchpadPage : ContentPage
     private async void OnListenClicked(object sender, EventArgs e)
     {
         if (_currentPack == -1 || _listening || _recording) return;
-        var notes = LoadPartition();
+        var (notes, _) = LoadPartition();
         if (notes.Count == 0)
         {
             ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
@@ -662,10 +705,11 @@ public partial class LaunchpadPage : ContentPage
         StopGuide("");
         StopTiles("");
         StopChallenge("");
+        StopDemo("");
         _listening = true;
         ChallengeLabel.Text = "Écoute de la partition…";
 
-        int previous = 0;
+        int previous = notes[0].Ms;
         foreach (var (pad, ms) in notes)
         {
             await Task.Delay(Math.Clamp(ms - previous, 0, 2000));
@@ -681,7 +725,7 @@ public partial class LaunchpadPage : ContentPage
     private void OnGuideClicked(object sender, EventArgs e)
     {
         if (_currentPack == -1 || _listening) return;
-        var notes = LoadPartition();
+        var (notes, _) = LoadPartition();
         if (notes.Count == 0)
         {
             ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
@@ -690,6 +734,7 @@ public partial class LaunchpadPage : ContentPage
 
         StopChallenge("");
         StopTiles("");
+        StopDemo("");
         if (_recording) StopRecording();
         _guideNotes = notes;
         _guideStep = 0;
@@ -703,7 +748,7 @@ public partial class LaunchpadPage : ContentPage
     private void OnTilesClicked(object sender, EventArgs e)
     {
         if (_currentPack == -1 || _listening) return;
-        var notes = LoadPartition();
+        var (notes, synced) = LoadPartition();
         if (notes.Count == 0)
         {
             ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
@@ -712,6 +757,7 @@ public partial class LaunchpadPage : ContentPage
 
         StopChallenge("");
         StopGuide("");
+        StopDemo("");
         if (_recording) StopRecording();
 
         // Une tuile par note ; sa hauteur dépend du temps avant la note suivante
@@ -730,6 +776,15 @@ public partial class LaunchpadPage : ContentPage
 
         _tilesScore = _tilesCombo = _tilesHits = 0;
         _effects.SongTime = -2.5; // 2,5 s pour voir arriver les premières tuiles
+        _tilesSynced = synced && _song != null;
+        if (_tilesSynced)
+        {
+            // le morceau se lance 2,5 s avant la 1re note : les tuiles tombent en rythme avec le mp3
+            _song!.Seek(Math.Max(0, notes[0].Ms / 1000.0 - 2.5));
+            _effects.SongTime = _song.CurrentPosition;
+            _song.Play();
+            SongPlayButton.Text = "⏸";
+        }
         _effects.TilesMode = true;
         _tiles = true;
         UpdateModeButtons();
@@ -781,6 +836,8 @@ public partial class LaunchpadPage : ContentPage
     {
         if (!_tiles) return;
         _tiles = false;
+        if (_tilesSynced) { _song?.Pause(); SongPlayButton.Text = "▶"; }
+        _tilesSynced = false;
         _effects.TilesMode = false;
         _effects.Tiles.Clear();
         ChallengeLabel.Text = message;
@@ -827,6 +884,14 @@ public partial class LaunchpadPage : ContentPage
         if (voice.IsPlaying) voice.Seek(0); // déjà en cours : on la relance au début
         else voice.Play();
 
+        LightPad(index);
+        return Task.CompletedTask;
+    }
+
+    // Allume une touche + effets, sans le son (utilisé aussi par la démo)
+    private void LightPad(int index)
+    {
+        if (_currentPack == -1 || index >= _padCount) return;
         _effects.Hit(index, Packs[_currentPack].Color);
 
         // Flash : la touche s'allume puis s'éteint 120 ms après le DERNIER appui
@@ -837,6 +902,75 @@ public partial class LaunchpadPage : ContentPage
         {
             if (_flashId[index] == id) pad.BackgroundColor = PadIdle;
         });
-        return Task.CompletedTask;
+    }
+
+    // ---------- Mode démo : le mp3 joue, les touches s'allument toutes seules ----------
+
+    private void OnDemoClicked(object sender, EventArgs e)
+    {
+        if (_currentPack == -1 || _song == null) return;
+        if (_demo)
+        {
+            StopDemo("");
+            _song.Pause();
+            SongPlayButton.Text = "▶";
+            return;
+        }
+
+        var (notes, synced) = LoadPartition();
+        if (notes.Count == 0 || !synced)
+        {
+            ChallengeLabel.Text = "Pour la démo : clique sur Enregistrer, lance le morceau ▶ et joue par-dessus.";
+            return;
+        }
+
+        StopChallenge("");
+        StopGuide("");
+        StopTiles("");
+        if (_recording) StopRecording();
+        _demoNotes = notes;
+        _song.Seek(0);
+        _demoLast = 0;
+        _song.Play();
+        SongPlayButton.Text = "⏸";
+        _demo = true;
+        DemoButton.BackgroundColor = Color.FromArgb("#C6F432");
+        DemoButton.BorderColor = Color.FromArgb("#C6F432");
+        DemoButton.TextColor = Color.FromArgb("#0E0F0C");
+        ChallengeLabel.Text = "Démo";
+    }
+
+    // Appelé à chaque image : allume les notes passées depuis l'image précédente
+    private void UpdateDemo()
+    {
+        if (!_demo || _song == null) return;
+        double pos = _song.CurrentPosition;
+
+        // retour en arrière, boucle A-B ou saut avec la barre : on repart de là sans tout allumer d'un coup
+        if (pos < _demoLast || pos - _demoLast > 0.5)
+        {
+            _demoLast = pos;
+            return;
+        }
+
+        foreach (var (pad, ms) in _demoNotes)
+        {
+            double t = ms / 1000.0;
+            if (t > _demoLast && t <= pos) LightPad(pad);
+        }
+        _demoLast = pos;
+
+        if (!_song.IsPlaying && pos >= _song.Duration - 0.1)
+            StopDemo("");
+    }
+
+    private void StopDemo(string message)
+    {
+        if (!_demo) return;
+        _demo = false;
+        DemoButton.BackgroundColor = Color.FromArgb("#14FFFFFF");
+        DemoButton.BorderColor = Color.FromArgb("#2EFFFFFF");
+        DemoButton.TextColor = Color.FromArgb("#F2F1EA");
+        ChallengeLabel.Text = message;
     }
 }

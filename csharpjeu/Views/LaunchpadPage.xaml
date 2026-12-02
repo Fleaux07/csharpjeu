@@ -80,6 +80,7 @@
                             <Button x:Name="RecordButton" Text="● Enregistrer" Clicked="OnRecordClicked"
                                     Style="{StaticResource Chip}" TextColor="#FF5FA2" />
                             <Button Text="▶ Écouter" Clicked="OnListenClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="DemoButton" Text="✨ Démo" Clicked="OnDemoClicked" Style="{StaticResource Chip}" />
                         </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </Border>
