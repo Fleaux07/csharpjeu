@@ -37,6 +37,9 @@ public partial class MainPage : ContentPage
 
     private async void OnWordleClicked(object sender, EventArgs e)
         => await Shell.Current.GoToAsync(nameof(WordlePage));
+    
+    private async void onPuissance4Clicked(object sender, EventArgs e)
+    => await Shell.Current.GoToAsync(nameof(Puissance4Page));
 
     private static View BuildRow(string name, string role, Color ink, Color muted, Color accent, Color field, Color ground)
     {

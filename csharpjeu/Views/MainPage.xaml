@@ -71,7 +71,7 @@
             <Label Text="Jouer"
                    FontSize="16" TextColor="{StaticResource Muted}"
                    Margin="0,0,0,16" />
-            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,0,0,96">
+            <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Margin="0,0,0,96">
                 <Button Text="Morpion →"
                         Style="{StaticResource GameButton}"
                         Clicked="OnMorpionClicked"
@@ -84,6 +84,10 @@
                         Style="{StaticResource GameButton}"
                         Clicked="OnWordleClicked"
                         SemanticProperties.Hint="Ouvre le jeu Wordle" />
+                <Button Grid.Column="3" Text="Puissance 4 →"
+                        Style="{StaticResource GameButton}"
+                        Clicked="onPuissance4Clicked"
+                        SemanticProperties.Hint="Ouvre le jeu Puissance 4" />
             </Grid>
 
             <!-- Générique : un membre par ligne -->
