@@ -23,7 +23,7 @@ public partial class LaunchpadPage : ContentPage
 
     // Touches du clavier : rangée du milieu puis rangée du bas (AZERTY), de gauche à droite
     private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K", "L", "M", "W", "X", "C", "V", "B", "N"];
-    private static readonly Color PadIdle = Color.FromArgb("#171914");
+    private static readonly Color PadIdle = Color.FromArgb("#17FFFFFF");
 
     private readonly IAudioManager _audio = AudioManager.Current;
     private readonly LaunchpadEffects _effects = new(MaxPads);
@@ -65,6 +65,10 @@ public partial class LaunchpadPage : ContentPage
     private List<(int Pad, int Ms)> _guideNotes = [];
     private int _guideStep;
 
+    // Fond : ciel étoilé animé
+    private readonly StarfieldDrawable _sky = new();
+    private bool _videoPlaying;
+
     public LaunchpadPage()
     {
         InitializeComponent();
@@ -73,6 +77,7 @@ public partial class LaunchpadPage : ContentPage
         BuildKeyboardShortcuts();
         UpdateModeButtons();
         EffectsView.Drawable = _effects;
+        StarView.Drawable = _sky;
     }
 
     protected override void OnDisappearing()
@@ -164,7 +169,7 @@ public partial class LaunchpadPage : ContentPage
         LoopAButton.Text = _loopA >= 0 ? $"A {Format(_loopA)}" : "A";
         LoopBButton.Text = _loopB >= 0 ? $"B {Format(_loopB)}" : "B";
         var on = Color.FromArgb("#C6F432");
-        var off = Color.FromArgb("#171914");
+        var off = Color.FromArgb("#14FFFFFF");
         LoopAButton.BackgroundColor = _loopA >= 0 ? on : off;
         LoopBButton.BackgroundColor = _loopB >= 0 ? on : off;
         LoopAButton.TextColor = _loopA >= 0 ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
@@ -209,9 +214,11 @@ public partial class LaunchpadPage : ContentPage
                 float dt = (float)_frameClock.Elapsed.TotalSeconds;
                 _frameClock.Restart();
                 _effects.Update(MathF.Min(dt, 0.05f));
+                _sky.Update(MathF.Min(dt, 0.05f));
                 if (_tiles) CheckTiles();
                 UpdateSong();
                 EffectsView.Invalidate();
+                StarView.Invalidate();
             };
         }
         _frameClock.Restart();
@@ -235,9 +242,7 @@ public partial class LaunchpadPage : ContentPage
             var button = new Button
             {
                 Text = Packs[i].Name,
-                FontSize = 15,
-                Padding = new Thickness(18, 10),
-                CornerRadius = 20,
+                Style = (Style)Resources["Chip"],
             };
             button.Clicked += async (_, _) =>
             {
@@ -263,10 +268,10 @@ public partial class LaunchpadPage : ContentPage
             {
                 Text = Keys[i],
                 FontSize = 14,
-                TextColor = Color.FromArgb("#8C8D84"),
+                TextColor = Color.FromArgb("#8C8FA8"),
                 HorizontalOptions = LayoutOptions.Center,
                 VerticalOptions = LayoutOptions.Start,
-                Margin = new Thickness(0, 20, 0, 0),
+                Margin = new Thickness(0, 16, 0, 0),
             };
 
             // Une touche de clavier : la note en bas
@@ -284,8 +289,8 @@ public partial class LaunchpadPage : ContentPage
             var pad = new Border
             {
                 BackgroundColor = PadIdle,
-                StrokeThickness = 2,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(0, 0, 12, 12) },
+                StrokeThickness = 1.5,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(14) },
                 Content = new Grid { Children = { keyLabel, noteLabel } },
             };
 
@@ -332,7 +337,8 @@ public partial class LaunchpadPage : ContentPage
         for (int i = 0; i < Packs.Length; i++)
         {
             bool active = i == packIndex;
-            _packButtons[i].BackgroundColor = active ? Packs[i].Color : Color.FromArgb("#171914");
+            _packButtons[i].BackgroundColor = active ? Packs[i].Color : Color.FromArgb("#14FFFFFF");
+            _packButtons[i].BorderColor = active ? Packs[i].Color : Color.FromArgb("#2EFFFFFF");
             _packButtons[i].TextColor = active ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
         }
         // Clavier : autant de colonnes que de touches dans ce pack
@@ -344,7 +350,7 @@ public partial class LaunchpadPage : ContentPage
         {
             _pads[i].IsVisible = i < count;
             if (i >= count) continue;
-            _pads[i].Stroke = pack.Color;
+            _pads[i].Stroke = pack.Color.WithAlpha(0.55f);
             _noteLabels[i].Text = pack.Notes[i];
         }
         _effects.Columns = count;
@@ -422,8 +428,32 @@ public partial class LaunchpadPage : ContentPage
         }
 
 #if IOS || MACCATALYST
+        // Vidéo plein écran, sans aucun contrôle (pas de barre, pas de pause) et impossible à toucher :
+        // elle se ferme toute seule à la fin
         var player = new AVFoundation.AVPlayer(Foundation.NSUrl.FromFilename(path));
-        var videoScreen = new AVKit.AVPlayerViewController { Player = player };
+        var videoScreen = new AVKit.AVPlayerViewController
+        {
+            Player = player,
+            ShowsPlaybackControls = false,
+            VideoGravity = AVFoundation.AVLayerVideoGravity.ResizeAspect,
+            ModalPresentationStyle = UIKit.UIModalPresentationStyle.OverFullScreen,
+            ModalInPresentation = true,
+        };
+        videoScreen.View!.BackgroundColor = UIKit.UIColor.Black;
+        videoScreen.View.UserInteractionEnabled = false;
+
+        Foundation.NSObject? endObserver = null;
+        endObserver = AVFoundation.AVPlayerItem.Notifications.ObserveDidPlayToEndTime(player.CurrentItem, (_, _) =>
+        {
+            endObserver?.Dispose();
+            videoScreen.DismissViewController(true, () =>
+            {
+                player.Dispose();
+                _videoPlaying = false;
+            });
+        });
+
+        _videoPlaying = true;
         var current = Platform.GetCurrentUIViewController();
         current?.PresentViewController(videoScreen, true, () => player.Play());
 #else
@@ -544,7 +574,7 @@ public partial class LaunchpadPage : ContentPage
     private void UpdateModeButtons()
     {
         var accent = Color.FromArgb("#C6F432");
-        var field = Color.FromArgb("#171914");
+        var field = Color.FromArgb("#14FFFFFF");
         var ink = Color.FromArgb("#F2F1EA");
         var ground = Color.FromArgb("#0E0F0C");
 
@@ -557,6 +587,8 @@ public partial class LaunchpadPage : ContentPage
         ChallengeButton.TextColor = _challenge ? ground : ink;
         GuideButton.BackgroundColor = _guide ? accent : field;
         GuideButton.TextColor = _guide ? ground : ink;
+        foreach (var b in new[] { FreeModeButton, ChallengeButton, GuideButton, TilesButton })
+            b.BorderColor = b.BackgroundColor == accent ? accent : Color.FromArgb("#2EFFFFFF");
     }
 
     // ---------- Partition : enregistrer / écouter / mode guide ----------
@@ -599,7 +631,7 @@ public partial class LaunchpadPage : ContentPage
     {
         _recording = false;
         _recClock.Stop();
-        RecordButton.Text = "● Enregistrer la partition";
+        RecordButton.Text = "● Enregistrer";
 
         if (_recNotes.Count == 0)
         {
@@ -767,7 +799,7 @@ public partial class LaunchpadPage : ContentPage
         ResetPadOutlines();
         int pad = _guideNotes[_guideStep].Pad;
         _pads[pad].Stroke = Color.FromArgb("#F2F1EA");
-        _pads[pad].StrokeThickness = 6;
+        _pads[pad].StrokeThickness = 4;
         ChallengeLabel.Text = $"Joue {Keys[pad]} ({Packs[_currentPack].Notes[pad]}) — {_guideStep + 1}/{_guideNotes.Count}";
     }
 
@@ -776,15 +808,15 @@ public partial class LaunchpadPage : ContentPage
         if (_currentPack == -1) return;
         foreach (var pad in _pads)
         {
-            pad.Stroke = Packs[_currentPack].Color;
-            pad.StrokeThickness = 2;
+            pad.Stroke = Packs[_currentPack].Color.WithAlpha(0.55f);
+            pad.StrokeThickness = 1.5;
         }
     }
 
     // Joue le son d'un pad + flash, sans rien bloquer (on peut spammer)
     private Task PlayPadAsync(int index)
     {
-        if (_currentPack == -1 || index >= _players.Length) return Task.CompletedTask;
+        if (_videoPlaying || _currentPack == -1 || index >= _players.Length) return Task.CompletedTask;
 
         // On prend la voix suivante de cette touche : les sons se superposent au lieu de se couper
         var voice = _players[index][_nextVoice[index]];

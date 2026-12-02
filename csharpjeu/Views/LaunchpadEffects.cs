@@ -40,7 +40,6 @@ public class LaunchpadEffects : IDrawable
     private readonly List<Bar> _bars = [];
     private readonly List<Spark> _sparks = [];
     private readonly float[] _beam;               // intensité du faisceau de chaque colonne (0 à 1)
-    private readonly (float X, float Y, float Phase, float Size)[] _stars;
     private int _columns;
 
     // Nombre de touches affichées (change avec le pack)
@@ -63,10 +62,6 @@ public class LaunchpadEffects : IDrawable
     {
         _columns = columns;
         _beam = new float[columns];
-        _stars = Enumerable.Range(0, 70)
-            .Select(_ => (Random.Shared.NextSingle(), Random.Shared.NextSingle() * 0.85f,
-                          Random.Shared.NextSingle() * 6.28f, 0.6f + Random.Shared.NextSingle() * 1.6f))
-            .ToArray();
     }
 
     // Appelé quand une touche est jouée
@@ -121,19 +116,7 @@ public class LaunchpadEffects : IDrawable
         _bounds = dirtyRect;
         float lineY = dirtyRect.Bottom - 2;
 
-        // Fond : dégradé nuit
-        canvas.SetFillPaint(new LinearGradientPaint(
-            [new PaintGradientStop(0, Color.FromArgb("#05060A")), new PaintGradientStop(1, Color.FromArgb("#120E08"))],
-            new Point(0, 0), new Point(0, 1)), dirtyRect);
-        canvas.FillRectangle(dirtyRect);
-
-        // Étoiles qui scintillent
-        foreach (var (sx, sy, phase, size) in _stars)
-        {
-            float a = 0.25f + 0.35f * (0.5f + 0.5f * MathF.Sin(_time * 1.7f + phase));
-            canvas.FillColor = Colors.White.WithAlpha(a);
-            canvas.FillCircle(dirtyRect.Left + sx * dirtyRect.Width, dirtyRect.Top + sy * dirtyRect.Height, size);
-        }
+        // Pas de fond ici : le ciel étoilé est dessiné derrière toute la page (StarfieldDrawable)
 
         // Faisceaux de lumière au-dessus des touches jouées
         for (int i = 0; i < _columns; i++)
