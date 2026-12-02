@@ -14,27 +14,42 @@
 
         <Label Text="{Binding Message}" FontSize="24" HorizontalOptions="Center" />
 
-        <CollectionView ItemsSource="{Binding Cases}"
-                        BackgroundColor="RoyalBlue"
-                        WidthRequest="350" HeightRequest="300">
-            <CollectionView.ItemsLayout>
-                <GridItemsLayout Orientation="Vertical" Span="7" />
-            </CollectionView.ItemsLayout>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Ellipse Fill="{Binding Couleur}"
-                             WidthRequest="40" HeightRequest="40" Margin="5">
-                        <Ellipse.GestureRecognizers>
-                            <TapGestureRecognizer
-                                Command="{Binding BindingContext.JouerColonneCommand, Source={x:Reference Page}}"
-                                CommandParameter="{Binding .}" />
-                        </Ellipse.GestureRecognizers>
-                    </Ellipse>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+        <!-- Plateau : une Grid 6 x 7 remplie via BindableLayout.
+             Chaque case se place grâce à Grid.Row / Grid.Column liés au modèle. -->
+        <Border BackgroundColor="RoyalBlue"
+                StrokeThickness="0"
+                Padding="5"
+                HorizontalOptions="Center">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="10" />
+            </Border.StrokeShape>
 
-        <Button Text="Rejouer" Command="{Binding RejouerCommand}" />
+            <Grid BindableLayout.ItemsSource="{Binding Cases}"
+                  RowDefinitions="50,50,50,50,50,50"
+                  ColumnDefinitions="50,50,50,50,50,50,50">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate>
+                        <Border Grid.Row="{Binding Ligne}"
+                                Grid.Column="{Binding Colonne}"
+                                BackgroundColor="{Binding Couleur}"
+                                StrokeThickness="0"
+                                WidthRequest="40" HeightRequest="40"
+                                HorizontalOptions="Center" VerticalOptions="Center">
+                            <Border.StrokeShape>
+                                <RoundRectangle CornerRadius="20" />
+                            </Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding BindingContext.JouerColonneCommand, Source={x:Reference Page}}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </Grid>
+        </Border>
+
+        <Button Text="Rejouer" Command="{Binding RejouerCommand}" HorizontalOptions="Center" />
 
     </VerticalStackLayout>
 </ContentPage>

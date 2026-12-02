@@ -31,7 +31,7 @@ public class Puissance4ViewModel : INotifyPropertyChanged
             for (int c = 0; c < NbColonnes; c++)
                 Cases.Add(new CasePuissance4 { Ligne = l, Colonne = c });
 
-        JouerColonneCommand = new Command<CasePuissance4>(cell => JouerColonne(cell.Colonne));
+        JouerColonneCommand = new Command<CasePuissance4>(cell => { if (cell != null) JouerColonne(cell.Colonne); });
         RejouerCommand = new Command(Rejouer);
         Rejouer();
     }
