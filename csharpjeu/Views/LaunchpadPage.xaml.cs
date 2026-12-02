@@ -6,14 +6,14 @@ namespace csharpjeu.Views;
 public partial class LaunchpadPage : ContentPage
 {
     // Dossier dans Resources/Raw, nom affiché, couleur, notes des 10 touches.
-    // Chaque pack = la gamme du morceau (tonalité détectée), dans l'ordre, sans trou,
-    // fabriquée à partir de la note la plus propre du morceau.
+    // Chaque touche = un VRAI passage du morceau qui joue cette note (son original),
+    // rangées dans la gamme du morceau, de la plus grave à la plus aiguë.
     private static readonly (string Folder, string Name, Color Color, string[] Notes)[] Packs =
     [
-        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol#4", "La4"]),
-        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Ré5"]),
-        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Sol1", "La1", "La#1", "Do2", "Ré2", "Ré#2", "Fa2", "Sol2", "La2", "La#2"]),
-        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#3", "Ré#3", "Mi3", "Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré#4", "Mi4"]),
+        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Fa#2", "Sol#2", "La2", "Si2", "Do#3", "Ré3", "Mi3", "Fa#3", "Sol#3", "La3"]),
+        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Si2", "Do#3", "Ré3", "Mi3", "Fa#3", "Sol3", "La3", "Si3", "Do#4", "Ré4"]),
+        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Sol2", "La2", "La#2", "Do3", "Ré3", "Ré#3", "Fa3", "Sol3", "La3", "La#3"]),
+        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#2", "Ré#2", "Mi2", "Fa#2", "Sol#2", "La2", "Si2", "Do#3", "Ré#3", "Mi3"]),
         ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol#4", "La4"]),
     ];
 
