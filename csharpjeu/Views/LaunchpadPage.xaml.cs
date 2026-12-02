@@ -4,14 +4,14 @@ namespace csharpjeu.Views;
 
 public partial class LaunchpadPage : ContentPage
 {
-    // Dossier dans Resources/Raw, nom affiché, couleur des pads
-    private static readonly (string Folder, string Name, Color Color)[] Packs =
+    // Dossier dans Resources/Raw, nom affiché, couleur, notes des 8 touches (de la plus grave à la plus aiguë)
+    private static readonly (string Folder, string Name, Color Color, string[] Notes)[] Packs =
     [
-        ("fallendown",    "Fallen Down",      Color.FromArgb("#C6F432")),
-        ("sevenweeks",    "7 Weeks 3 Days",   Color.FromArgb("#F4D432")),
-        ("heykids",       "Hey Kids",         Color.FromArgb("#32C6F4")),
-        ("schoolrooftop", "School Rooftop",   Color.FromArgb("#F4328C")),
-        ("numbers",       "Numbers",          Color.FromArgb("#A032F4")),
+        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Do#2", "Fa#2", "La2", "Si3", "Ré#4", "Fa#4", "La4", "Fa#5"]),
+        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Sol2", "Si3", "Ré4", "Mi4", "Fa#4", "Si4", "Ré5", "Fa#5"]),
+        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Ré2", "Fa2", "La2", "Do3", "Mi3", "La#3", "Do4", "Ré4"]),
+        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["La2", "Do3", "Ré3", "Fa3", "La3", "Do4", "La4", "Do5"]),
+        ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["La3", "La#3", "Si3", "Ré4", "Fa4", "Fa#4", "La4", "La#4"]),
     ];
 
     private const int PadCount = 8;
@@ -19,6 +19,7 @@ public partial class LaunchpadPage : ContentPage
 
     private readonly IAudioManager _audio = AudioManager.Current;
     private readonly Border[] _pads = new Border[PadCount];
+    private readonly Label[] _noteLabels = new Label[PadCount];
     private readonly Button[] _packButtons = new Button[Packs.Length];
     private IAudioPlayer[] _players = [];
     private int _currentPack = -1;
@@ -73,19 +74,24 @@ public partial class LaunchpadPage : ContentPage
         for (int i = 0; i < PadCount; i++)
         {
             int index = i;
+            // Une touche de clavier : la note en bas
+            var noteLabel = new Label
+            {
+                FontSize = 18,
+                FontFamily = "OpenSansSemibold",
+                TextColor = Color.FromArgb("#F2F1EA"),
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.End,
+                Margin = new Thickness(0, 0, 0, 24),
+            };
+            _noteLabels[i] = noteLabel;
+
             var pad = new Border
             {
                 BackgroundColor = PadIdle,
                 StrokeThickness = 2,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
-                Content = new Label
-                {
-                    Text = (i + 1).ToString(),
-                    FontSize = 20,
-                    TextColor = Color.FromArgb("#8C8D84"),
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center,
-                },
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(0, 0, 12, 12) },
+                Content = noteLabel,
             };
 
             var tap = new TapGestureRecognizer();
@@ -93,7 +99,7 @@ public partial class LaunchpadPage : ContentPage
             pad.GestureRecognizers.Add(tap);
 
             _pads[i] = pad;
-            PadGrid.Add(pad, i % 4, i / 4);
+            PadGrid.Add(pad, i, 0);
         }
     }
 
@@ -123,8 +129,11 @@ public partial class LaunchpadPage : ContentPage
             _packButtons[i].BackgroundColor = active ? Packs[i].Color : Color.FromArgb("#171914");
             _packButtons[i].TextColor = active ? Color.FromArgb("#0E0F0C") : Color.FromArgb("#F2F1EA");
         }
-        foreach (var pad in _pads)
-            pad.Stroke = pack.Color;
+        for (int i = 0; i < PadCount; i++)
+        {
+            _pads[i].Stroke = pack.Color;
+            _noteLabels[i].Text = pack.Notes[i];
+        }
     }
 
     // ---------- Mode libre / mode défi ----------

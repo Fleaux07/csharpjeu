@@ -33,10 +33,10 @@
             </HorizontalStackLayout>
         </VerticalStackLayout>
 
-        <!-- Grille de 8 pads : 4 colonnes x 2 lignes (remplie dans le code) -->
+        <!-- Clavier de 8 touches, de la plus grave (gauche) à la plus aiguë (droite) -->
         <Grid x:Name="PadGrid" Grid.Row="2"
-              ColumnDefinitions="*,*,*,*" RowDefinitions="*,*"
-              ColumnSpacing="16" RowSpacing="16" />
+              ColumnDefinitions="*,*,*,*,*,*,*,*"
+              ColumnSpacing="8" />
     </Grid>
 
 </ContentPage>
