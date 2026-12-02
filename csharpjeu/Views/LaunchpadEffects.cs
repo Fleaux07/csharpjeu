@@ -66,7 +66,9 @@ public class LaunchpadEffects : IDrawable
         if (_bounds.Width <= 0) return;
         var (x, w) = ColumnX(column);
         float lineY = _bounds.Bottom - 2;
-        for (int i = 0; i < 26; i++)
+        if (_sparks.Count > 160) _sparks.RemoveRange(0, _sparks.Count - 160);
+        if (_bars.Count > 40) _bars.RemoveAt(0);
+        for (int i = 0; i < 12; i++)
         {
             float vx = (Random.Shared.NextSingle() - 0.5f) * 260;
             float vy = -(120 + Random.Shared.NextSingle() * 320);
@@ -153,12 +155,12 @@ public class LaunchpadEffects : IDrawable
                     canvas.FillRoundedRectangle(r, 6);
                     continue;
                 }
-                canvas.SetShadow(new SizeF(0, 0), 14, Color.FromArgb("#FF9A3D").WithAlpha(0.8f));
+                canvas.FillColor = Color.FromArgb("#FF9A3D").WithAlpha(0.18f);
+                canvas.FillRoundedRectangle(r.Inflate(5, 5), 10);
                 canvas.SetFillPaint(new LinearGradientPaint(
                     [new PaintGradientStop(0, Color.FromArgb("#9BE15D")), new PaintGradientStop(1, Color.FromArgb("#FF8A3D"))],
                     new Point(0, 0), new Point(0, 1)), r);
                 canvas.FillRoundedRectangle(r, 6);
-                canvas.SetShadow(SizeF.Zero, 0, null);
             }
         }
 
@@ -170,24 +172,25 @@ public class LaunchpadEffects : IDrawable
             float fade = Math.Clamp(1 - (lineY - y) / (dirtyRect.Height + 40), 0, 1);
             var r = new RectF(x + w * 0.18f, y, w * 0.64f, BarHeight);
 
-            canvas.SetShadow(new SizeF(0, 0), 18, bar.Color.WithAlpha(0.9f * fade));
+            // halo « faux » : un rectangle plus large et transparent (bien plus rapide qu'une ombre floue)
+            canvas.FillColor = bar.Color.WithAlpha(0.15f * fade);
+            canvas.FillRoundedRectangle(r.Inflate(6, 6), 12);
             canvas.StrokeColor = bar.Color.WithAlpha(fade);
             canvas.StrokeSize = 3;
             canvas.DrawRoundedRectangle(r, 8);
             canvas.FillColor = bar.Color.WithAlpha(0.18f * fade);
             canvas.FillRoundedRectangle(r, 8);
-            canvas.SetShadow(SizeF.Zero, 0, null);
         }
 
-        // Étincelles
+        // Étincelles (sans ombre floue : c'est ce qui coûtait le plus cher)
         foreach (var s in _sparks)
         {
             float a = 1 - s.Age / s.Life;
-            canvas.SetShadow(new SizeF(0, 0), 6, s.Color.WithAlpha(a));
+            canvas.FillColor = s.Color.WithAlpha(a * 0.5f);
+            canvas.FillCircle(s.X, s.Y, 3.2f);
             canvas.FillColor = Colors.White.WithAlpha(a);
-            canvas.FillCircle(s.X, s.Y, 1.6f);
+            canvas.FillCircle(s.X, s.Y, 1.4f);
         }
-        canvas.SetShadow(SizeF.Zero, 0, null);
 
         // Ligne lumineuse au-dessus du clavier (elle « vibre » légèrement)
         float pulse = 0.75f + 0.25f * MathF.Sin(_time * 3);

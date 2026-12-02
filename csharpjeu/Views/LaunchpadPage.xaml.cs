@@ -5,20 +5,23 @@ namespace csharpjeu.Views;
 
 public partial class LaunchpadPage : ContentPage
 {
-    // Dossier dans Resources/Raw, nom affiché, couleur, notes des 8 touches (de la plus grave à la plus aiguë)
+    // Dossier dans Resources/Raw, nom affiché, couleur, notes des 10 touches.
+    // Chaque pack = la gamme du morceau (tonalité détectée), dans l'ordre, sans trou,
+    // fabriquée à partir de la note la plus propre du morceau.
     private static readonly (string Folder, string Name, Color Color, string[] Notes)[] Packs =
     [
-        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Do#2", "Fa#2", "La2", "Si3", "Ré#4", "Fa#4", "La4", "Fa#5"]),
-        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Sol2", "Si3", "Ré4", "Mi4", "Fa#4", "Si4", "Ré5", "Fa#5"]),
-        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Ré2", "Fa2", "La2", "Do3", "Mi3", "La#3", "Do4", "Ré4"]),
-        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["La2", "Do3", "Ré3", "Fa3", "La3", "Do4", "La4", "Do5"]),
-        ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["La3", "La#3", "Si3", "Ré4", "Fa4", "Fa#4", "La4", "La#4"]),
+        ("fallendown",    "Fallen Down",    Color.FromArgb("#C6F432"), ["Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol#4", "La4"]),
+        ("sevenweeks",    "7 Weeks 3 Days", Color.FromArgb("#F4D432"), ["Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Ré5"]),
+        ("heykids",       "Hey Kids",       Color.FromArgb("#32C6F4"), ["Sol1", "La1", "La#1", "Do2", "Ré2", "Ré#2", "Fa2", "Sol2", "La2", "La#2"]),
+        ("schoolrooftop", "School Rooftop", Color.FromArgb("#F4328C"), ["Do#3", "Ré#3", "Mi3", "Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré#4", "Mi4"]),
+        ("numbers",       "Numbers",        Color.FromArgb("#A032F4"), ["Fa#3", "Sol#3", "La3", "Si3", "Do#4", "Ré4", "Mi4", "Fa#4", "Sol#4", "La4"]),
     ];
 
-    private const int PadCount = 8;
+    private const int PadCount = 10;
+    private const int Voices = 3; // 3 lecteurs par touche : on peut spammer sans couper le son
 
     // Touches du clavier (rangée du milieu d'un clavier AZERTY), de gauche à droite
-    private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K"];
+    private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K", "L", "M"];
     private static readonly Color PadIdle = Color.FromArgb("#171914");
 
     private readonly IAudioManager _audio = AudioManager.Current;
@@ -28,7 +31,9 @@ public partial class LaunchpadPage : ContentPage
     private readonly Border[] _pads = new Border[PadCount];
     private readonly Label[] _noteLabels = new Label[PadCount];
     private readonly Button[] _packButtons = new Button[Packs.Length];
-    private IAudioPlayer[] _players = [];
+    private IAudioPlayer[][] _players = [];
+    private readonly int[] _nextVoice = new int[PadCount];
+    private readonly int[] _flashId = new int[PadCount];
     private int _currentPack = -1;
 
     // Mode défi : le jeu joue une suite de pads, le joueur doit la refaire
@@ -174,15 +179,23 @@ public partial class LaunchpadPage : ContentPage
         var pack = Packs[packIndex];
 
         // Un lecteur par pad, créé une seule fois par pack (créer/détruire un lecteur à chaque clic bloquait l'app)
-        var players = new IAudioPlayer[PadCount];
+        var players = new IAudioPlayer[PadCount][];
         for (int i = 0; i < PadCount; i++)
         {
-            var stream = await FileSystem.OpenAppPackageFileAsync($"{pack.Folder}/pad{i + 1}.wav");
-            players[i] = _audio.CreatePlayer(stream);
+            // on lit le fichier une fois, puis on crée plusieurs lecteurs depuis la mémoire
+            using var file = await FileSystem.OpenAppPackageFileAsync($"{pack.Folder}/pad{i + 1}.wav");
+            using var memory = new MemoryStream();
+            await file.CopyToAsync(memory);
+            var bytes = memory.ToArray();
+
+            players[i] = new IAudioPlayer[Voices];
+            for (int v = 0; v < Voices; v++)
+                players[i][v] = _audio.CreatePlayer(new MemoryStream(bytes));
         }
 
-        foreach (var old in _players)
-            old.Dispose();
+        foreach (var voices in _players)
+            foreach (var old in voices)
+                old.Dispose();
         _players = players;
         _currentPack = packIndex;
         PackLabel.Text = $"Pack : {pack.Name}";
@@ -572,23 +585,27 @@ public partial class LaunchpadPage : ContentPage
         }
     }
 
-    // Joue le son d'un pad + petit flash
-    private async Task PlayPadAsync(int index)
+    // Joue le son d'un pad + flash, sans rien bloquer (on peut spammer)
+    private Task PlayPadAsync(int index)
     {
-        if (_currentPack == -1) return;
+        if (_currentPack == -1 || _players.Length == 0) return Task.CompletedTask;
 
-        // On relance le son depuis le début (même s'il était déjà en train de jouer)
-        var player = _players[index];
-        if (player.IsPlaying)
-            player.Stop();
-        player.Seek(0);
-        player.Play();
+        // On prend la voix suivante de cette touche : les sons se superposent au lieu de se couper
+        var voice = _players[index][_nextVoice[index]];
+        _nextVoice[index] = (_nextVoice[index] + 1) % Voices;
+        if (voice.IsPlaying) voice.Seek(0); // déjà en cours : on la relance au début
+        else voice.Play();
+
         _effects.Hit(index, Packs[_currentPack].Color);
 
+        // Flash : la touche s'allume puis s'éteint 120 ms après le DERNIER appui
         var pad = _pads[index];
         pad.BackgroundColor = Packs[_currentPack].Color;
-        await pad.ScaleTo(0.94, 60, Easing.CubicOut);
-        await pad.ScaleTo(1, 120, Easing.CubicOut);
-        pad.BackgroundColor = PadIdle;
+        int id = ++_flashId[index];
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(120), () =>
+        {
+            if (_flashId[index] == id) pad.BackgroundColor = PadIdle;
+        });
+        return Task.CompletedTask;
     }
 }

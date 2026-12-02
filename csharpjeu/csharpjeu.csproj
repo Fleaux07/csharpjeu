@@ -6,6 +6,8 @@
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net10.0-maccatalyst</TargetFrameworks>
         <!-- Mac : évite l'erreur si la version de Xcode ne correspond pas exactement -->
         <ValidateXcodeVersion>false</ValidateXcodeVersion>
+        <!-- Mac : en Debug, .NET utilise un interpréteur très lent ; on le coupe pour que l'app soit fluide -->
+        <UseInterpreter Condition="'$(Configuration)' == 'Debug'">false</UseInterpreter>
         <!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
         <!-- <TargetFrameworks>$(TargetFrameworks);net10.0-tizen</TargetFrameworks> -->
 

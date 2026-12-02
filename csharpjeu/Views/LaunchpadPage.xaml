@@ -55,7 +55,7 @@
         <Grid Grid.Row="2" RowDefinitions="*,200" RowSpacing="0">
             <GraphicsView x:Name="EffectsView" Grid.Row="0" />
             <Grid x:Name="PadGrid" Grid.Row="1"
-                  ColumnDefinitions="*,*,*,*,*,*,*,*"
+                  ColumnDefinitions="*,*,*,*,*,*,*,*,*,*"
                   ColumnSpacing="8" />
         </Grid>
     </Grid>
