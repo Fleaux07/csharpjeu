@@ -13,6 +13,35 @@
         <Color x:Key="Ink">#F2F1EA</Color>
         <Color x:Key="Muted">#8C8D84</Color>
         <Color x:Key="Accent">#C6F432</Color>
+        <Style x:Key="GameButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="{StaticResource Field}" />
+            <Setter Property="TextColor" Value="{StaticResource Ink}" />
+            <Setter Property="BorderColor" Value="{StaticResource Field}" />
+            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="Padding" Value="32,40" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="PointerOver">
+                            <VisualState.Setters>
+                                <Setter Property="BorderColor" Value="{StaticResource Accent}" />
+                                <Setter Property="TextColor" Value="{StaticResource Accent}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Pressed">
+                            <VisualState.Setters>
+                                <Setter Property="BackgroundColor" Value="{StaticResource Accent}" />
+                                <Setter Property="TextColor" Value="{StaticResource Ground}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
     </ContentPage.Resources>
 
     <ScrollView>
@@ -37,6 +66,25 @@
                    FontSize="22" MaximumWidthRequest="620"
                    HorizontalOptions="Start" Margin="0,24,0,96"
                    TextColor="{StaticResource Ink}" />
+            
+            <!-- Jeux -->
+            <Label Text="Jouer"
+                   FontSize="16" TextColor="{StaticResource Muted}"
+                   Margin="0,0,0,16" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="0,0,0,96">
+                <Button Text="Morpion →"
+                        Style="{StaticResource GameButton}"
+                        Clicked="OnMorpionClicked"
+                        SemanticProperties.Hint="Ouvre le jeu du morpion" />
+                <Button Grid.Column="1" Text="Simon →"
+                        Style="{StaticResource GameButton}"
+                        Clicked="OnSimonClicked"
+                        SemanticProperties.Hint="Ouvre le jeu Simon" />
+                <Button Grid.Column="2" Text="Wordle →"
+                        Style="{StaticResource GameButton}"
+                        Clicked="OnWordleClicked"
+                        SemanticProperties.Hint="Ouvre le jeu Wordle" />
+            </Grid>
 
             <!-- Générique : un membre par ligne -->
             <VerticalStackLayout x:Name="Credits" Spacing="4" />

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace csharpjeu.Views;
 
-public partial class WordlePage : ContentView
+public partial class WordlePage : ContentPage
 {
     public WordlePage()
     {

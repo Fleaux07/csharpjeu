@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace csharpjeu.Views;
 
-public partial class SimonPage : ContentView
+public partial class SimonPage : ContentPage
 {
     public SimonPage()
     {

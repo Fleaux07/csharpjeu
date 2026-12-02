@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace csharpjeu.Views;
 
-public partial class MorpionPage : ContentView
+public partial class MorpionPage : ContentPage
 {
     public MorpionPage()
     {
