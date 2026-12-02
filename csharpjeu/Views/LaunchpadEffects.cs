@@ -21,6 +21,22 @@ public class LaunchpadEffects : IDrawable
         public float Age;
     }
 
+    // ---------- Mode tiles : notes qui tombent vers le clavier ----------
+    public const float FallSpeed = 300;   // px par seconde
+
+    public class Tile
+    {
+        public int Column;
+        public double HitTime;   // moment (s) où la tuile touche la ligne
+        public double Length;    // durée (s) -> hauteur de la tuile
+        public bool Hit;
+        public bool Missed;
+    }
+
+    public List<Tile> Tiles { get; } = [];
+    public double SongTime { get; set; }
+    public bool TilesMode { get; set; }
+
     private readonly List<Bar> _bars = [];
     private readonly List<Spark> _sparks = [];
     private readonly float[] _beam;               // intensité du faisceau de chaque colonne (0 à 1)
@@ -63,6 +79,7 @@ public class LaunchpadEffects : IDrawable
     public void Update(float dt)
     {
         _time += dt;
+        if (TilesMode) SongTime += dt;
         foreach (var bar in _bars) bar.Age += dt;
         _bars.RemoveAll(b => b.Age * RiseSpeed > _bounds.Height + BarHeight + 20);
 
@@ -115,6 +132,34 @@ public class LaunchpadEffects : IDrawable
                  new PaintGradientStop(1, GlowColor.WithAlpha(0.45f * _beam[i]))],
                 new Point(0, 0), new Point(0, 1)), rect);
             canvas.FillRectangle(rect);
+        }
+
+        // Tuiles qui tombent (mode tiles) : vert en haut -> orange en bas, comme sur les vidéos
+        if (TilesMode)
+        {
+            foreach (var t in Tiles)
+            {
+                if (t.Hit) continue;
+                var (x, w) = ColumnX(t.Column);
+                float bottom = lineY - (float)((t.HitTime - SongTime) * FallSpeed);
+                float height = MathF.Max(22, (float)(t.Length * FallSpeed));
+                float top = bottom - height;
+                if (bottom < dirtyRect.Top || top > dirtyRect.Bottom + 40) continue;
+
+                var r = new RectF(x + w * 0.15f, top, w * 0.7f, height);
+                if (t.Missed)
+                {
+                    canvas.FillColor = Color.FromArgb("#3A3A3A").WithAlpha(0.6f);
+                    canvas.FillRoundedRectangle(r, 6);
+                    continue;
+                }
+                canvas.SetShadow(new SizeF(0, 0), 14, Color.FromArgb("#FF9A3D").WithAlpha(0.8f));
+                canvas.SetFillPaint(new LinearGradientPaint(
+                    [new PaintGradientStop(0, Color.FromArgb("#9BE15D")), new PaintGradientStop(1, Color.FromArgb("#FF8A3D"))],
+                    new Point(0, 0), new Point(0, 1)), r);
+                canvas.FillRoundedRectangle(r, 6);
+                canvas.SetShadow(SizeF.Zero, 0, null);
+            }
         }
 
         // Barres qui montent depuis la ligne, avec halo

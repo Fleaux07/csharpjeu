@@ -43,6 +43,10 @@ public partial class LaunchpadPage : ContentPage
     private readonly List<(int Pad, int Ms)> _recNotes = [];
     private bool _listening;
 
+    // Mode tiles : les notes de la partition tombent, il faut appuyer quand elles touchent la ligne
+    private bool _tiles;
+    private int _tilesScore, _tilesCombo, _tilesHits;
+
     // Mode guide : on montre la prochaine touche de la partition
     private bool _guide;
     private List<(int Pad, int Ms)> _guideNotes = [];
@@ -76,6 +80,7 @@ public partial class LaunchpadPage : ContentPage
                 float dt = (float)_frameClock.Elapsed.TotalSeconds;
                 _frameClock.Restart();
                 _effects.Update(MathF.Min(dt, 0.05f));
+                if (_tiles) CheckTiles();
                 EffectsView.Invalidate();
             };
         }
@@ -108,6 +113,7 @@ public partial class LaunchpadPage : ContentPage
             {
                 if (_challenge) StopChallenge("Pack changé, défi arrêté.");
                 if (_guide) StopGuide("");
+                if (_tiles) StopTiles("");
                 if (_recording) StopRecording();
                 await LoadPackAsync(index);
             };
@@ -220,6 +226,7 @@ public partial class LaunchpadPage : ContentPage
 
     private void OnFreeModeClicked(object sender, EventArgs e)
     {
+        StopTiles("");
         StopGuide("");
         StopChallenge("");
     }
@@ -228,6 +235,7 @@ public partial class LaunchpadPage : ContentPage
     {
         if (_currentPack == -1) return;
         StopGuide("");
+        StopTiles("");
         if (_recording) StopRecording();
         _challenge = true;
         _sequence.Clear();
@@ -270,6 +278,14 @@ public partial class LaunchpadPage : ContentPage
 
         if (_recording)
             _recNotes.Add((index, (int)_recClock.ElapsedMilliseconds));
+
+        // Mode tiles : on joue le son et on juge le timing
+        if (_tiles)
+        {
+            _ = PlayPadAsync(index);
+            JudgeTile(index);
+            return;
+        }
 
         // Mode guide : il faut appuyer sur la touche indiquée
         if (_guide)
@@ -323,7 +339,9 @@ public partial class LaunchpadPage : ContentPage
         var ink = Color.FromArgb("#F2F1EA");
         var ground = Color.FromArgb("#0E0F0C");
 
-        bool free = !_challenge && !_guide;
+        bool free = !_challenge && !_guide && !_tiles;
+        TilesButton.BackgroundColor = _tiles ? accent : field;
+        TilesButton.TextColor = _tiles ? ground : ink;
         FreeModeButton.BackgroundColor = free ? accent : field;
         FreeModeButton.TextColor = free ? ground : ink;
         ChallengeButton.BackgroundColor = _challenge ? accent : field;
@@ -359,6 +377,7 @@ public partial class LaunchpadPage : ContentPage
         }
 
         StopGuide("");
+        StopTiles("");
         StopChallenge("");
         _recNotes.Clear();
         _recClock.Restart();
@@ -397,6 +416,7 @@ public partial class LaunchpadPage : ContentPage
         }
 
         StopGuide("");
+        StopTiles("");
         StopChallenge("");
         _listening = true;
         ChallengeLabel.Text = "Écoute de la partition…";
@@ -425,12 +445,102 @@ public partial class LaunchpadPage : ContentPage
         }
 
         StopChallenge("");
+        StopTiles("");
         if (_recording) StopRecording();
         _guideNotes = notes;
         _guideStep = 0;
         _guide = true;
         UpdateModeButtons();
         HighlightNext();
+    }
+
+    // ---------- Mode tiles (façon Piano Tiles / Synthesia) ----------
+
+    private void OnTilesClicked(object sender, EventArgs e)
+    {
+        if (_currentPack == -1 || _listening) return;
+        var notes = LoadPartition();
+        if (notes.Count == 0)
+        {
+            ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
+            return;
+        }
+
+        StopChallenge("");
+        StopGuide("");
+        if (_recording) StopRecording();
+
+        // Une tuile par note ; sa hauteur dépend du temps avant la note suivante
+        _effects.Tiles.Clear();
+        for (int i = 0; i < notes.Count; i++)
+        {
+            double t = notes[i].Ms / 1000.0;
+            double next = i + 1 < notes.Count ? notes[i + 1].Ms / 1000.0 : t + 0.5;
+            _effects.Tiles.Add(new LaunchpadEffects.Tile
+            {
+                Column = notes[i].Pad,
+                HitTime = t,
+                Length = Math.Clamp((next - t) * 0.85, 0.08, 0.8),
+            });
+        }
+
+        _tilesScore = _tilesCombo = _tilesHits = 0;
+        _effects.SongTime = -2.5; // 2,5 s pour voir arriver les premières tuiles
+        _effects.TilesMode = true;
+        _tiles = true;
+        UpdateModeButtons();
+        ChallengeLabel.Text = "Prépare-toi… appuie quand la tuile touche la ligne";
+    }
+
+    // Appui sur une touche pendant le mode tiles
+    private void JudgeTile(int index)
+    {
+        const double window = 0.2; // tolérance en secondes
+        var tile = _effects.Tiles
+            .Where(t => t.Column == index && !t.Hit && !t.Missed && Math.Abs(t.HitTime - _effects.SongTime) <= window)
+            .OrderBy(t => Math.Abs(t.HitTime - _effects.SongTime))
+            .FirstOrDefault();
+
+        if (tile == null)
+        {
+            _tilesCombo = 0;
+            ChallengeLabel.Text = $"Raté ! — score {_tilesScore}";
+            return;
+        }
+
+        tile.Hit = true;
+        _tilesHits++;
+        _tilesCombo++;
+        bool perfect = Math.Abs(tile.HitTime - _effects.SongTime) <= 0.08;
+        _tilesScore += perfect ? 2 : 1;
+        ChallengeLabel.Text = $"{(perfect ? "Parfait !" : "Bien")} — combo {_tilesCombo} — score {_tilesScore}";
+    }
+
+    // Appelé à chaque image : tuiles ratées + fin du morceau
+    private void CheckTiles()
+    {
+        foreach (var t in _effects.Tiles)
+        {
+            if (!t.Hit && !t.Missed && _effects.SongTime > t.HitTime + 0.2)
+            {
+                t.Missed = true;
+                _tilesCombo = 0;
+            }
+        }
+
+        var last = _effects.Tiles.Count > 0 ? _effects.Tiles[^1].HitTime : 0;
+        if (_effects.SongTime > last + 1.5)
+            StopTiles($"Fini ! {_tilesHits}/{_effects.Tiles.Count} notes — score {_tilesScore}");
+    }
+
+    private void StopTiles(string message)
+    {
+        if (!_tiles) return;
+        _tiles = false;
+        _effects.TilesMode = false;
+        _effects.Tiles.Clear();
+        ChallengeLabel.Text = message;
+        UpdateModeButtons();
     }
 
     private void StopGuide(string message)

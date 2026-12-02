@@ -30,6 +30,9 @@
                 <Button x:Name="GuideButton" Text="Mode guide"
                         Clicked="OnGuideClicked"
                         FontSize="15" Padding="18,10" CornerRadius="20" />
+                <Button x:Name="TilesButton" Text="Mode tiles"
+                        Clicked="OnTilesClicked"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
                 <Label x:Name="ChallengeLabel"
                        FontSize="18" TextColor="#F2F1EA"
                        VerticalOptions="Center" Margin="12,0,0,0" />
