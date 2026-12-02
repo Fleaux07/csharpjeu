@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="csharpjeu.Views.LaunchpadPage"
+             Title="Launchpad"
+             BackgroundColor="#0E0F0C">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="48,32" RowSpacing="24">
+
+        <!-- Titre + pack en cours -->
+        <VerticalStackLayout Grid.Row="0" Spacing="4">
+            <Label Text="Launchpad"
+                   FontFamily="OpenSansSemibold" FontSize="48"
+                   TextColor="#F2F1EA" />
+            <Label x:Name="PackLabel"
+                   FontSize="18" TextColor="#8C8D84" />
+        </VerticalStackLayout>
+
+        <!-- Choix du pack de sons (rempli dans le code) + mode de jeu -->
+        <VerticalStackLayout Grid.Row="1" Spacing="16">
+            <HorizontalStackLayout x:Name="PackBar" Spacing="12" />
+
+            <HorizontalStackLayout Spacing="12">
+                <Button x:Name="FreeModeButton" Text="Mode libre"
+                        Clicked="OnFreeModeClicked"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
+                <Button x:Name="ChallengeButton" Text="Mode défi"
+                        Clicked="OnChallengeClicked"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
+                <Label x:Name="ChallengeLabel"
+                       FontSize="18" TextColor="#F2F1EA"
+                       VerticalOptions="Center" Margin="12,0,0,0" />
+            </HorizontalStackLayout>
+        </VerticalStackLayout>
+
+        <!-- Grille de 8 pads : 4 colonnes x 2 lignes (remplie dans le code) -->
+        <Grid x:Name="PadGrid" Grid.Row="2"
+              ColumnDefinitions="*,*,*,*" RowDefinitions="*,*"
+              ColumnSpacing="16" RowSpacing="16" />
+    </Grid>
+
+</ContentPage>

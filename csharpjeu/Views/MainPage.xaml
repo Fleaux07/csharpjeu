@@ -76,10 +76,10 @@
                         Style="{StaticResource GameButton}"
                         Clicked="OnMorpionClicked"
                         SemanticProperties.Hint="Ouvre le jeu du morpion" />
-                <Button Grid.Column="1" Text="Simon →"
+                <Button Grid.Column="1" Text="Launchpad →"
                         Style="{StaticResource GameButton}"
-                        Clicked="OnSimonClicked"
-                        SemanticProperties.Hint="Ouvre le jeu Simon" />
+                        Clicked="OnLaunchpadClicked"
+                        SemanticProperties.Hint="Ouvre le Launchpad" />
                 <Button Grid.Column="2" Text="Wordle →"
                         Style="{StaticResource GameButton}"
                         Clicked="OnWordleClicked"

@@ -35,6 +35,9 @@ public partial class MainPage : ContentPage
     private async void OnSimonClicked(object sender, EventArgs e)
         => await Shell.Current.GoToAsync(nameof(SimonPage));
 
+    private async void OnLaunchpadClicked(object sender, EventArgs e)
+        => await Shell.Current.GoToAsync(nameof(LaunchpadPage));
+
     private async void OnWordleClicked(object sender, EventArgs e)
         => await Shell.Current.GoToAsync(nameof(WordlePage));
 

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Logging;
+using Plugin.Maui.Audio;
+
 
 namespace csharpjeu;
 
@@ -18,6 +20,8 @@ public static class MauiProgram
 #if DEBUG
         builder.Logging.AddDebug();
 #endif
+
+        builder.AddAudio();
 
         return builder.Build();
     }
