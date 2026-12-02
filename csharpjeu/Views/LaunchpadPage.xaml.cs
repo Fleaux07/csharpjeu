@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Plugin.Maui.Audio;
 
 namespace csharpjeu.Views;
@@ -33,6 +34,17 @@ public partial class LaunchpadPage : ContentPage
     private bool _playerTurn;
     private int _step;
 
+    // Partition : enregistrée par le joueur, une par pack (pad + moment en ms)
+    private bool _recording;
+    private readonly Stopwatch _recClock = new();
+    private readonly List<(int Pad, int Ms)> _recNotes = [];
+    private bool _listening;
+
+    // Mode guide : on montre la prochaine touche de la partition
+    private bool _guide;
+    private List<(int Pad, int Ms)> _guideNotes = [];
+    private int _guideStep;
+
     public LaunchpadPage()
     {
         InitializeComponent();
@@ -65,6 +77,8 @@ public partial class LaunchpadPage : ContentPage
             button.Clicked += async (_, _) =>
             {
                 if (_challenge) StopChallenge("Pack changé, défi arrêté.");
+                if (_guide) StopGuide("");
+                if (_recording) StopRecording();
                 await LoadPackAsync(index);
             };
             _packButtons[i] = button;
@@ -173,11 +187,17 @@ public partial class LaunchpadPage : ContentPage
 
     // ---------- Mode libre / mode défi ----------
 
-    private void OnFreeModeClicked(object sender, EventArgs e) => StopChallenge("");
+    private void OnFreeModeClicked(object sender, EventArgs e)
+    {
+        StopGuide("");
+        StopChallenge("");
+    }
 
     private async void OnChallengeClicked(object sender, EventArgs e)
     {
         if (_currentPack == -1) return;
+        StopGuide("");
+        if (_recording) StopRecording();
         _challenge = true;
         _sequence.Clear();
         UpdateModeButtons();
@@ -215,6 +235,28 @@ public partial class LaunchpadPage : ContentPage
 
     private async Task OnPadTappedAsync(int index)
     {
+        if (_listening) return;
+
+        if (_recording)
+            _recNotes.Add((index, (int)_recClock.ElapsedMilliseconds));
+
+        // Mode guide : il faut appuyer sur la touche indiquée
+        if (_guide)
+        {
+            _ = PlayPadAsync(index);
+            if (index != _guideNotes[_guideStep].Pad)
+            {
+                ChallengeLabel.Text = $"Pas celle-là ! Joue {Keys[_guideNotes[_guideStep].Pad]}";
+                return;
+            }
+            _guideStep++;
+            if (_guideStep == _guideNotes.Count)
+                StopGuide("Bravo, morceau terminé ! 🎉");
+            else
+                HighlightNext();
+            return;
+        }
+
         // Mode libre : on joue juste le son
         if (!_challenge)
         {
@@ -250,10 +292,143 @@ public partial class LaunchpadPage : ContentPage
         var ink = Color.FromArgb("#F2F1EA");
         var ground = Color.FromArgb("#0E0F0C");
 
-        FreeModeButton.BackgroundColor = _challenge ? field : accent;
-        FreeModeButton.TextColor = _challenge ? ink : ground;
+        bool free = !_challenge && !_guide;
+        FreeModeButton.BackgroundColor = free ? accent : field;
+        FreeModeButton.TextColor = free ? ground : ink;
         ChallengeButton.BackgroundColor = _challenge ? accent : field;
         ChallengeButton.TextColor = _challenge ? ground : ink;
+        GuideButton.BackgroundColor = _guide ? accent : field;
+        GuideButton.TextColor = _guide ? ground : ink;
+    }
+
+    // ---------- Partition : enregistrer / écouter / mode guide ----------
+
+    private string PartitionKey => $"partition_{Packs[_currentPack].Folder}";
+
+    private List<(int Pad, int Ms)> LoadPartition()
+    {
+        var text = Preferences.Default.Get(PartitionKey, "");
+        var notes = new List<(int Pad, int Ms)>();
+        foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var bits = part.Split(':');
+            if (bits.Length == 2 && int.TryParse(bits[0], out int pad) && int.TryParse(bits[1], out int ms))
+                notes.Add((pad, ms));
+        }
+        return notes;
+    }
+
+    private void OnRecordClicked(object sender, EventArgs e)
+    {
+        if (_currentPack == -1) return;
+        if (_recording)
+        {
+            StopRecording();
+            return;
+        }
+
+        StopGuide("");
+        StopChallenge("");
+        _recNotes.Clear();
+        _recClock.Restart();
+        _recording = true;
+        RecordButton.Text = "■ Stop";
+        ChallengeLabel.Text = "Enregistrement… joue le morceau puis clique sur Stop";
+    }
+
+    private void StopRecording()
+    {
+        _recording = false;
+        _recClock.Stop();
+        RecordButton.Text = "● Enregistrer la partition";
+
+        if (_recNotes.Count == 0)
+        {
+            ChallengeLabel.Text = "Rien n'a été joué, partition non enregistrée.";
+            return;
+        }
+
+        // On fait commencer la partition à 0 ms
+        int start = _recNotes[0].Ms;
+        var text = string.Join(";", _recNotes.Select(n => $"{n.Pad}:{n.Ms - start}"));
+        Preferences.Default.Set(PartitionKey, text);
+        ChallengeLabel.Text = $"Partition de {Packs[_currentPack].Name} enregistrée ({_recNotes.Count} notes).";
+    }
+
+    private async void OnListenClicked(object sender, EventArgs e)
+    {
+        if (_currentPack == -1 || _listening || _recording) return;
+        var notes = LoadPartition();
+        if (notes.Count == 0)
+        {
+            ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
+            return;
+        }
+
+        StopGuide("");
+        StopChallenge("");
+        _listening = true;
+        ChallengeLabel.Text = "Écoute de la partition…";
+
+        int previous = 0;
+        foreach (var (pad, ms) in notes)
+        {
+            await Task.Delay(Math.Clamp(ms - previous, 0, 2000));
+            previous = ms;
+            _ = PlayPadAsync(pad);
+        }
+
+        await Task.Delay(400);
+        _listening = false;
+        ChallengeLabel.Text = "";
+    }
+
+    private void OnGuideClicked(object sender, EventArgs e)
+    {
+        if (_currentPack == -1 || _listening) return;
+        var notes = LoadPartition();
+        if (notes.Count == 0)
+        {
+            ChallengeLabel.Text = "Pas encore de partition pour ce pack : enregistre-la d'abord.";
+            return;
+        }
+
+        StopChallenge("");
+        if (_recording) StopRecording();
+        _guideNotes = notes;
+        _guideStep = 0;
+        _guide = true;
+        UpdateModeButtons();
+        HighlightNext();
+    }
+
+    private void StopGuide(string message)
+    {
+        if (!_guide) return;
+        _guide = false;
+        ResetPadOutlines();
+        ChallengeLabel.Text = message;
+        UpdateModeButtons();
+    }
+
+    // Met en valeur la prochaine touche à jouer
+    private void HighlightNext()
+    {
+        ResetPadOutlines();
+        int pad = _guideNotes[_guideStep].Pad;
+        _pads[pad].Stroke = Color.FromArgb("#F2F1EA");
+        _pads[pad].StrokeThickness = 6;
+        ChallengeLabel.Text = $"Joue {Keys[pad]} ({Packs[_currentPack].Notes[pad]}) — {_guideStep + 1}/{_guideNotes.Count}";
+    }
+
+    private void ResetPadOutlines()
+    {
+        if (_currentPack == -1) return;
+        foreach (var pad in _pads)
+        {
+            pad.Stroke = Packs[_currentPack].Color;
+            pad.StrokeThickness = 2;
+        }
     }
 
     // Joue le son d'un pad + petit flash

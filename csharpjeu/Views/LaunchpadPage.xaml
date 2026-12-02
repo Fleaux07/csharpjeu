@@ -27,9 +27,24 @@
                 <Button x:Name="ChallengeButton" Text="Mode défi"
                         Clicked="OnChallengeClicked"
                         FontSize="15" Padding="18,10" CornerRadius="20" />
+                <Button x:Name="GuideButton" Text="Mode guide"
+                        Clicked="OnGuideClicked"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
                 <Label x:Name="ChallengeLabel"
                        FontSize="18" TextColor="#F2F1EA"
                        VerticalOptions="Center" Margin="12,0,0,0" />
+            </HorizontalStackLayout>
+
+            <!-- Partition du pack : on l'enregistre une fois, puis on peut l'écouter ou l'apprendre en mode guide -->
+            <HorizontalStackLayout Spacing="12">
+                <Button x:Name="RecordButton" Text="● Enregistrer la partition"
+                        Clicked="OnRecordClicked"
+                        BackgroundColor="#171914" TextColor="#F4328C"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
+                <Button Text="▶ Écouter la partition"
+                        Clicked="OnListenClicked"
+                        BackgroundColor="#171914" TextColor="#F2F1EA"
+                        FontSize="15" Padding="18,10" CornerRadius="20" />
             </HorizontalStackLayout>
         </VerticalStackLayout>
 
