@@ -15,6 +15,9 @@ public partial class LaunchpadPage : ContentPage
     ];
 
     private const int PadCount = 8;
+
+    // Touches du clavier (rangée du milieu d'un clavier AZERTY), de gauche à droite
+    private static readonly string[] Keys = ["Q", "S", "D", "F", "G", "H", "J", "K"];
     private static readonly Color PadIdle = Color.FromArgb("#171914");
 
     private readonly IAudioManager _audio = AudioManager.Current;
@@ -35,6 +38,7 @@ public partial class LaunchpadPage : ContentPage
         InitializeComponent();
         BuildPackBar();
         BuildPads();
+        BuildKeyboardShortcuts();
         UpdateModeButtons();
     }
 
@@ -74,6 +78,17 @@ public partial class LaunchpadPage : ContentPage
         for (int i = 0; i < PadCount; i++)
         {
             int index = i;
+            // Lettre du clavier en haut de la touche
+            var keyLabel = new Label
+            {
+                Text = Keys[i],
+                FontSize = 14,
+                TextColor = Color.FromArgb("#8C8D84"),
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Start,
+                Margin = new Thickness(0, 20, 0, 0),
+            };
+
             // Une touche de clavier : la note en bas
             var noteLabel = new Label
             {
@@ -91,7 +106,7 @@ public partial class LaunchpadPage : ContentPage
                 BackgroundColor = PadIdle,
                 StrokeThickness = 2,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(0, 0, 12, 12) },
-                Content = noteLabel,
+                Content = new Grid { Children = { keyLabel, noteLabel } },
             };
 
             var tap = new TapGestureRecognizer();
@@ -134,6 +149,26 @@ public partial class LaunchpadPage : ContentPage
             _pads[i].Stroke = pack.Color;
             _noteLabels[i].Text = pack.Notes[i];
         }
+    }
+
+    // Raccourcis clavier : un menu « Clavier » dans la barre de menus,
+    // chaque entrée a une touche (Q S D F G H J K) qui joue le pad correspondant
+    private void BuildKeyboardShortcuts()
+    {
+        var menu = new MenuBarItem { Text = "Clavier" };
+        for (int i = 0; i < PadCount; i++)
+        {
+            int index = i;
+            var item = new MenuFlyoutItem { Text = $"Touche {i + 1}" };
+            item.KeyboardAccelerators.Add(new KeyboardAccelerator
+            {
+                Key = Keys[i],
+                Modifiers = KeyboardAcceleratorModifiers.None,
+            });
+            item.Clicked += async (_, _) => await OnPadTappedAsync(index);
+            menu.Add(item);
+        }
+        MenuBarItems.Add(menu);
     }
 
     // ---------- Mode libre / mode défi ----------
