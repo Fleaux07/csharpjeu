@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="csharpjeu.Views.LaunchpadPage"
+             Title="Launchpad"
+             BackgroundColor="#02030A"
+             Shell.BackgroundColor="#02030A"
+             Shell.TitleColor="#F2F1EA"
+             Shell.ForegroundColor="#F2F1EA">
+
+    <ContentPage.Resources>
+        <!-- Bouton « verre » : fond translucide + fin contour -->
+        <Style x:Key="Chip" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#14FFFFFF" />
+            <Setter Property="BorderColor" Value="#2EFFFFFF" />
+            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="TextColor" Value="#F2F1EA" />
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="MinimumHeightRequest" Value="34" />
+        </Style>
+        <!-- Panneau « verre » qui regroupe des boutons -->
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="#0DFFFFFF" />
+            <Setter Property="Stroke" Value="#1FFFFFFF" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+        </Style>
+        <Style x:Key="Caption" TargetType="Label">
+            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="CharacterSpacing" Value="2.5" />
+            <Setter Property="TextColor" Value="#8C8FA8" />
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid>
+        <!-- Ciel étoilé animé derrière toute la page -->
+        <GraphicsView x:Name="SkyView" InputTransparent="True" />
+        <GraphicsView x:Name="StarView" InputTransparent="True" BackgroundColor="Transparent" />
+
+        <Grid RowDefinitions="Auto,Auto,*" Padding="40,28,40,32" RowSpacing="14">
+
+            <!-- Titre + choix du pack (boutons créés dans le code) -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="24">
+                <VerticalStackLayout Spacing="0" VerticalOptions="Center">
+                    <Label Text="LAUNCHPAD"
+                           FontFamily="OpenSansSemibold" FontSize="40" CharacterSpacing="8"
+                           TextColor="#F2F1EA" />
+                    <Label x:Name="PackLabel" FontSize="15" TextColor="#8C8FA8" />
+                </VerticalStackLayout>
+                <HorizontalStackLayout x:Name="PackBar" Grid.Column="1" Spacing="8"
+                                       HorizontalOptions="End" VerticalOptions="Center" />
+            </Grid>
+
+            <!-- Panneaux de contrôle -->
+            <FlexLayout Grid.Row="1" Wrap="Wrap" AlignItems="Start">
+
+                <Border Style="{StaticResource Panel}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="MODE" Style="{StaticResource Caption}" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Button x:Name="FreeModeButton" Text="Libre" Clicked="OnFreeModeClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="ChallengeButton" Text="Défi" Clicked="OnChallengeClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="GuideButton" Text="Guide" Clicked="OnGuideClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="TilesButton" Text="Tiles" Clicked="OnTilesClicked" Style="{StaticResource Chip}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Partition du pack : on l'enregistre une fois, puis on peut l'écouter ou l'apprendre en mode guide -->
+                <Border Style="{StaticResource Panel}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="PARTITION" Style="{StaticResource Caption}" />
+                        <HorizontalStackLayout Spacing="6">
+                            <Button x:Name="RecordButton" Text="● Enregistrer" Clicked="OnRecordClicked"
+                                    Style="{StaticResource Chip}" TextColor="#FF5FA2" />
+                            <Button Text="▶ Écouter" Clicked="OnListenClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="DemoButton" Text="✨ Démo" Clicked="OnDemoClicked" Style="{StaticResource Chip}" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Morceau original : pour retrouver la mélodie à l'oreille (ralenti + boucle A-B) -->
+                <Border Style="{StaticResource Panel}" MinimumWidthRequest="460">
+                    <VerticalStackLayout Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="MORCEAU" Style="{StaticResource Caption}" />
+                            <Label x:Name="SongTimeLabel" Grid.Column="1" FontSize="12" TextColor="#8C8FA8" />
+                        </Grid>
+                        <HorizontalStackLayout Spacing="6">
+                            <Button x:Name="SongPlayButton" Text="▶" Clicked="OnSongPlayClicked"
+                                    Style="{StaticResource Chip}" WidthRequest="46" Padding="0" />
+                            <Button Text="−5 s" Clicked="OnSongBackClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="SpeedButton" Text="Vitesse 1×" Clicked="OnSpeedClicked" Style="{StaticResource Chip}" />
+                            <Button x:Name="LoopAButton" Text="A" Clicked="OnLoopAClicked"
+                                    Style="{StaticResource Chip}" WidthRequest="40" Padding="0" />
+                            <Button x:Name="LoopBButton" Text="B" Clicked="OnLoopBClicked"
+                                    Style="{StaticResource Chip}" WidthRequest="40" Padding="0" />
+                            <Button Text="✕" Clicked="OnLoopClearClicked"
+                                    Style="{StaticResource Chip}" TextColor="#8C8FA8" WidthRequest="40" Padding="0" />
+                        </HorizontalStackLayout>
+                        <Slider x:Name="SongSlider" Minimum="0" Maximum="1"
+                                DragStarted="OnSongSliderDragStarted" DragCompleted="OnSongSliderDragCompleted"
+                                MinimumTrackColor="#C6F432" MaximumTrackColor="#26FFFFFF" ThumbColor="#F2F1EA" />
+                    </VerticalStackLayout>
+                </Border>
+            </FlexLayout>
+
+            <!-- Zone d'effets (barres lumineuses, étincelles) + clavier juste en dessous -->
+            <Grid Grid.Row="2" RowDefinitions="*,190" RowSpacing="0">
+                <GraphicsView x:Name="EffectsView" Grid.Row="0" BackgroundColor="Transparent" />
+                <Label x:Name="ChallengeLabel" Grid.Row="0" InputTransparent="True"
+                       FontFamily="OpenSansSemibold" FontSize="20" TextColor="#F2F1EA"
+                       HorizontalOptions="Center" VerticalOptions="Start" Margin="0,8,0,0" />
+                <Grid x:Name="PadGrid" Grid.Row="1"
+                      ColumnDefinitions="*,*,*,*,*,*,*,*,*,*"
+                      ColumnSpacing="8" />
+            </Grid>
+        </Grid>
+    </Grid>
+
+</ContentPage>

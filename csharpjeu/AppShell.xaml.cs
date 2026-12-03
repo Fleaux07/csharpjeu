@@ -9,7 +9,7 @@ public partial class AppShell : Shell
         InitializeComponent();
         
         Routing.RegisterRoute(nameof(MorpionPage), typeof(MorpionPage));
-        Routing.RegisterRoute(nameof(SimonPage), typeof(SimonPage));
+        Routing.RegisterRoute(nameof(LaunchpadPage), typeof(LaunchpadPage));
         Routing.RegisterRoute(nameof(WordlePage), typeof(WordlePage));
         Routing.RegisterRoute(nameof(Puissance4Page), typeof(Puissance4Page));
 
