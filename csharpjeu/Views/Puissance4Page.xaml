@@ -50,6 +50,9 @@
         </Border>
 
         <Button Text="Rejouer" Command="{Binding RejouerCommand}" HorizontalOptions="Center" />
-
+        <Button Text="← Menu"
+                HorizontalOptions="Center"
+                Clicked="goMainPage"
+                SemanticProperties.Hint="Retourne au menu principal" />
     </VerticalStackLayout>
 </ContentPage>

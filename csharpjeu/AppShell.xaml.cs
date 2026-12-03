@@ -12,6 +12,5 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(LaunchpadPage), typeof(LaunchpadPage));
         Routing.RegisterRoute(nameof(WordlePage), typeof(WordlePage));
         Routing.RegisterRoute(nameof(Puissance4Page), typeof(Puissance4Page));
-
     }
 }

@@ -40,6 +40,9 @@ public partial class MainPage : ContentPage
     
     private async void onPuissance4Clicked(object sender, EventArgs e)
     => await Shell.Current.GoToAsync(nameof(Puissance4Page));
+    
+    // private async void goMainPage(object sender, EventArgs e)
+    // => await Shell.Current.GoToAsync(nameof(MainPage));
 
     private static View BuildRow(string name, string role, Color ink, Color muted, Color accent, Color field, Color ground)
     {
